@@ -118,6 +118,7 @@ public partial class App : Application
             {
                 _mainWindow = new MainWindow(_mainViewModel);
                 _mainWindow.Closed += OnMainWindowClosed;
+                _mainWindow.RebuildRequested += RebuildMainWindow;
                 MainWindow = _mainWindow;
             }
 
@@ -134,6 +135,47 @@ public partial class App : Application
             _mainWindow.Activate();
             _mainWindow.Focus();
         });
+    }
+
+    /// <summary>
+    /// Replaces the main window when the transparency mode changes, because WPF cannot turn
+    /// AllowsTransparency on or off on a window that is already shown. Keeps its place, size and tab.
+    /// </summary>
+    private void RebuildMainWindow()
+    {
+        var old = _mainWindow;
+        if (old == null) return;
+
+        var bounds = old.WindowState == WindowState.Normal
+            ? new Rect(old.Left, old.Top, old.Width, old.Height)
+            : old.RestoreBounds;
+        bool wasMaximized = old.WindowState == WindowState.Maximized;
+        bool onSettingsTab = old.IsSettingsTabSelected;
+
+        // Detach first, so closing the old window does not clear the reference to the new one.
+        old.Closed -= OnMainWindowClosed;
+        old.RebuildRequested -= RebuildMainWindow;
+        _mainWindow = null;
+
+        var replacement = new MainWindow(_mainViewModel!)
+        {
+            WindowStartupLocation = WindowStartupLocation.Manual,
+            Left = bounds.Left,
+            Top = bounds.Top,
+            Width = bounds.Width,
+            Height = bounds.Height
+        };
+        replacement.Closed += OnMainWindowClosed;
+        replacement.RebuildRequested += RebuildMainWindow;
+        if (onSettingsTab) replacement.SelectSettingsTab();
+
+        _mainWindow = replacement;
+        MainWindow = replacement;
+        replacement.Show();
+        if (wasMaximized) replacement.WindowState = WindowState.Maximized;
+        replacement.Activate();
+
+        old.Close();
     }
 
     /// <summary>
