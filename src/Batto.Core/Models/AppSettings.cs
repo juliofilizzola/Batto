@@ -25,6 +25,15 @@ public class AppSettings
     /// <summary>Keep Batto icons promoted out of the Windows 11 overflow (^) menu.</summary>
     public bool PromoteTrayIcons { get; set; } = true;
 
+    /// <summary>"System" follows Windows light/dark mode; "Light" or "Dark" forces one.</summary>
+    public string Theme { get; set; } = "System";
+
+    /// <summary>Use the Windows 11 Mica backdrop behind the main window (ignored on older Windows).</summary>
+    public bool UseWindowsTransparency { get; set; } = false;
+
+    /// <summary>How see-through the cards and header are, in percent (0 = opaque, 60 = most transparent).</summary>
+    public int SurfaceTransparency { get; set; } = 30;
+
     public Dictionary<string, DevicePreference> DevicePreferences { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public DevicePreference GetPreference(string deviceId)
