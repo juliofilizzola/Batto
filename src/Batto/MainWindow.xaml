@@ -6,6 +6,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:Batto.ViewModels"
         xmlns:models="clr-namespace:Batto.Models;assembly=Batto.Core"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         mc:Ignorable="d"
         Title="Batto - Bluetooth Battery Tray"
         Height="640" Width="1100"
@@ -223,17 +224,74 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
+        <!-- Title bar buttons, used only by the transparent window (it has no system title bar) -->
+        <Style x:Key="CaptionButton" TargetType="Button">
+            <Setter Property="shell:WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+            <Setter Property="Width" Value="46"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="Effect" Value="{DynamicResource TopTextShadow}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource ElevatedBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="CaptionCloseButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#C42B1C"/>
+                    <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
     </Window.Resources>
 
+    <!-- The outline is only visible on the transparent window, where there is no system frame -->
+    <Border x:Name="WindowOutline" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0">
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
+        <!-- Custom title bar: shown only on the transparent window -->
+        <Border x:Name="CustomTitleBar" Grid.Row="0" Height="32" Background="{DynamicResource ChromeBrush}" Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                    <Image Source="pack://application:,,,/Assets/batto.ico" Width="16" Height="16" Margin="0,0,8,0"/>
+                    <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" FontSize="12" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" Effect="{DynamicResource TopTextShadow}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" ToolTip="Minimizar" Click="OnCaptionMinimizeClicked"/>
+                    <Button x:Name="MaximizeButton" Style="{StaticResource CaptionButton}" Content="&#xE922;" ToolTip="Maximizar" Click="OnCaptionMaximizeClicked"/>
+                    <Button Style="{StaticResource CaptionCloseButton}" Content="&#xE8BB;" ToolTip="Fechar" Click="OnCaptionCloseClicked"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
         <!-- Header Bar -->
-        <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,0,0,1" Padding="20,16">
+        <Border Grid.Row="1" Background="{DynamicResource ChromeBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,0,0,1" Padding="20,16">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
@@ -256,12 +314,12 @@
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="Batto" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextBrush}"/>
+                            <TextBlock Text="Batto" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Effect="{DynamicResource TopTextShadow}"/>
                             <Border Background="{DynamicResource AccentChipBrush}" CornerRadius="4" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center">
                                 <TextBlock Text="System Tray" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}"/>
                             </Border>
                         </StackPanel>
-                        <TextBlock Text="Monitor de bateria Bluetooth na barra de tarefas" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0"/>
+                        <TextBlock Text="Monitor de bateria Bluetooth na barra de tarefas" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" Effect="{DynamicResource TopTextShadow}"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -297,7 +355,7 @@
         </Border>
 
         <!-- Main Content Area -->
-        <Grid Grid.Row="1" Margin="20,16">
+        <Grid Grid.Row="2" Margin="20,16">
 
             <!-- TAB 1: DEVICES LIST -->
             <Grid x:Name="DevicesPanel" Visibility="{Binding ElementName=TabDevicesRadio, Path=IsChecked, Converter={StaticResource BoolToVis}}">
@@ -306,7 +364,7 @@
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
 
-                <TextBlock Grid.Row="0" Text="Dispositivos Bluetooth Pareados" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="4,0,0,10"/>
+                <TextBlock Grid.Row="0" Text="Dispositivos Bluetooth Pareados" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextMutedBrush}" Margin="4,0,0,10" Effect="{DynamicResource TopTextShadow}"/>
 
                 <!-- Device Cards ScrollView -->
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -403,7 +461,7 @@
                 <Grid Grid.Row="1" x:Name="GeneralSettingsPanel" Visibility="{Binding ElementName=SubTabGeneralRadio, Path=IsChecked, Converter={StaticResource BoolToVis}}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="4,0">
-                        <TextBlock Text="Preferências e Inicialização" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,12"/>
+                        <TextBlock Text="Preferências e Inicialização" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,12" Effect="{DynamicResource TopTextShadow}"/>
 
                         <!-- Appearance Cards -->
                         <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,10">
@@ -429,10 +487,10 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
-                                    <TextBlock Text="Transparência do Windows" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
-                                    <TextBlock Text="Deixa a janela translúcida, mostrando o que está por trás com desfoque (acrílico do Windows 11). Disponível só no Windows 11." FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Janela transparente" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+                                    <TextBlock Text="Deixa o fundo da janela transparente, sem desfoque. A janela é reaberta ao ligar ou desligar." FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                 </StackPanel>
-                                <CheckBox Grid.Column="1" IsChecked="{Binding UseWindowsTransparency}" IsEnabled="{Binding MicaSupported}" Style="{StaticResource ModernToggle}" VerticalAlignment="Center"/>
+                                <CheckBox Grid.Column="1" IsChecked="{Binding UseWindowsTransparency}" Style="{StaticResource ModernToggle}" VerticalAlignment="Center"/>
                             </Grid>
                         </Border>
 
@@ -444,8 +502,8 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="Nível de transparência" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
-                                    <TextBlock Text="Quanto os cartões e o cabeçalho deixam ver o fundo. Com a transparência do Windows, o fundo aparece por trás." FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
-                                    <Slider Minimum="0" Maximum="60" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding SurfaceTransparency}" Width="260" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+                                    <TextBlock Text="Quanto o fundo da janela deixa ver o que está por trás. Os cartões e o cabeçalho mantêm o contraste." FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                    <Slider Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding SurfaceTransparency}" Width="260" HorizontalAlignment="Left" Margin="0,10,0,0"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="1" Text="{Binding SurfaceTransparency, StringFormat='{}{0}%'}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
                             </Grid>
@@ -602,7 +660,7 @@
         </Grid>
 
         <!-- Footer / Status Bar -->
-        <Border Grid.Row="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource ElevatedBrush}" BorderThickness="0,1,0,0" Padding="20,10">
+        <Border Grid.Row="3" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource ElevatedBrush}" BorderThickness="0,1,0,0" Padding="20,10">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -615,4 +673,5 @@
             </Grid>
         </Border>
     </Grid>
+    </Border>
 </Window>
