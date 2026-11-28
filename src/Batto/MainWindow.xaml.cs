@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Interop;
+using System.Windows.Shell;
 using Batto.Models;
 using Batto.Native;
 using Batto.Theming;
@@ -9,7 +10,18 @@ namespace Batto;
 
 public partial class MainWindow : Window
 {
+    private const double CaptionHeight = 32;
+
     private readonly MainViewModel _viewModel;
+
+    /// <summary>
+    /// Whether this window was built as a layered (transparent) window. WPF only accepts
+    /// AllowsTransparency before the window is shown, so a change of mode needs a new window.
+    /// </summary>
+    private readonly bool _isTransparentWindow;
+
+    /// <summary>Raised when the transparency mode changed and this window must be replaced by a new one.</summary>
+    public event Action? RebuildRequested;
 
     public MainWindow(MainViewModel viewModel)
     {
@@ -17,9 +29,42 @@ public partial class MainWindow : Window
         _viewModel = viewModel;
         DataContext = _viewModel;
 
+        _isTransparentWindow = ThemeManager.TransparentActive;
+        if (_isTransparentWindow)
+        {
+            ConfigureTransparentWindow();
+        }
+
         Loaded += OnWindowLoaded;
         Closed += OnWindowClosed;
-        ThemeManager.Changed += ApplyWindowAppearance;
+        ThemeManager.Changed += OnThemeChanged;
+    }
+
+    public bool IsSettingsTabSelected => TabSettingsRadio.IsChecked == true;
+
+    public void SelectSettingsTab() => TabSettingsRadio.IsChecked = true;
+
+    /// <summary>
+    /// A layered window has no system title bar, so the window draws its own and WindowChrome
+    /// keeps dragging and resizing working.
+    /// </summary>
+    private void ConfigureTransparentWindow()
+    {
+        WindowStyle = WindowStyle.None;
+        AllowsTransparency = true;
+
+        WindowChrome.SetWindowChrome(this, new WindowChrome
+        {
+            CaptionHeight = CaptionHeight,
+            ResizeBorderThickness = new Thickness(6),
+            GlassFrameThickness = new Thickness(0),
+            CornerRadius = new CornerRadius(0),
+            UseAeroCaptionButtons = false
+        });
+
+        CustomTitleBar.Visibility = Visibility.Visible;
+        WindowOutline.BorderThickness = new Thickness(1);
+        StateChanged += OnWindowStateChanged;
     }
 
     private void OnWindowLoaded(object sender, RoutedEventArgs e)
@@ -29,12 +74,26 @@ public partial class MainWindow : Window
 
     private void OnWindowClosed(object? sender, EventArgs e)
     {
-        ThemeManager.Changed -= ApplyWindowAppearance;
+        ThemeManager.Changed -= OnThemeChanged;
     }
 
-    /// <summary>Title bar colour and, when enabled, the Mica backdrop. Runs at load and on every theme change.</summary>
+    private void OnThemeChanged()
+    {
+        if (ThemeManager.TransparentActive != _isTransparentWindow)
+        {
+            // Let the current event finish before the window is replaced.
+            Dispatcher.BeginInvoke(() => RebuildRequested?.Invoke());
+            return;
+        }
+
+        ApplyWindowAppearance();
+    }
+
+    /// <summary>Colours the system title bar to match the theme. A transparent window draws its own bar instead.</summary>
     private void ApplyWindowAppearance()
     {
+        if (_isTransparentWindow) return;
+
         try
         {
             var hwnd = new WindowInteropHelper(this).Handle;
@@ -43,41 +102,34 @@ public partial class MainWindow : Window
             // DWMWA_USE_IMMERSIVE_DARK_MODE = 20
             int darkMode = ThemeManager.IsDarkActive ? 1 : 0;
             NativeMethods.DwmSetWindowAttribute(hwnd, 20, ref darkMode, sizeof(int));
-
-            if (ThemeManager.MicaActive)
-            {
-                // DWMWA_SYSTEMBACKDROP_TYPE = 38, DWMSBT_TRANSIENTWINDOW (acrylic) = 3.
-                // Acrylic blurs what is behind the window; Mica (2) only tints the wallpaper, so it looked opaque.
-                int backdrop = 3;
-                NativeMethods.DwmSetWindowAttribute(hwnd, 38, ref backdrop, sizeof(int));
-
-                // Extending the frame over the whole client area lets the backdrop show through.
-                var margins = new NativeMethods.MARGINS { Left = -1, Right = -1, Top = -1, Bottom = -1 };
-                NativeMethods.DwmExtendFrameIntoClientArea(hwnd, ref margins);
-            }
-            else
-            {
-                // DWMSBT_NONE = 1 turns the backdrop off again.
-                int backdrop = 1;
-                NativeMethods.DwmSetWindowAttribute(hwnd, 38, ref backdrop, sizeof(int));
-                var margins = new NativeMethods.MARGINS();
-                NativeMethods.DwmExtendFrameIntoClientArea(hwnd, ref margins);
-            }
-
-            if (PresentationSource.FromVisual(this) is HwndSource source)
-            {
-                // Area not covered by WPF content shows the backdrop instead of a solid colour.
-                source.CompositionTarget.BackgroundColor = ThemeManager.MicaActive
-                    ? System.Windows.Media.Colors.Transparent
-                    : (ThemeManager.IsDarkActive
-                        ? System.Windows.Media.Color.FromRgb(0x18, 0x18, 0x18)
-                        : System.Windows.Media.Color.FromRgb(0xF3, 0xF3, 0xF3));
-            }
         }
         catch
         {
         }
     }
+
+    private void OnWindowStateChanged(object? sender, EventArgs e)
+    {
+        bool maximized = WindowState == WindowState.Maximized;
+
+        // Without a system frame, a maximized window would cover the taskbar and spill past the screen edge.
+        if (maximized)
+        {
+            MaxHeight = SystemParameters.WorkArea.Height + 14;
+            MaxWidth = SystemParameters.WorkArea.Width + 14;
+        }
+
+        WindowOutline.Padding = maximized ? new Thickness(7) : new Thickness(0);
+        MaximizeButton.Content = maximized ? "" : "";
+        MaximizeButton.ToolTip = maximized ? "Restaurar" : "Maximizar";
+    }
+
+    private void OnCaptionMinimizeClicked(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void OnCaptionMaximizeClicked(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void OnCaptionCloseClicked(object sender, RoutedEventArgs e) => Close();
 
     // Closing does not exit the app (ShutdownMode is OnExplicitShutdown): the tray keeps running and
     // App builds a new window on the next open. Destroying it frees the visual tree while only the tray is used.
