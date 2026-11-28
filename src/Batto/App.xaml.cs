@@ -65,6 +65,9 @@ public partial class App : Application
         // 2. Initialize Core Services
         _settingsManager = new SettingsManager(autostart: new WindowsAutostart());
 
+        // Brushes must exist before any window is created, because the XAML binds to them.
+        Batto.Theming.ThemeManager.Initialize(_settingsManager.Settings);
+
         _notificationManager = new NotificationManager(
             _settingsManager.Settings,
             payload => _trayManager?.ShowBalloonNotification(payload.Title, payload.Message, payload.IsWarning));
