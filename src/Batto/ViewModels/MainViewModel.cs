@@ -211,6 +211,22 @@ public class MainViewModel : INotifyPropertyChanged
         }
     }
 
+    public int SurfaceTransparency
+    {
+        get => _settingsManager.Settings.SurfaceTransparency;
+        set
+        {
+            int clamped = Math.Clamp(value, 0, ThemeManager.MaxSurfaceTransparency);
+            if (_settingsManager.Settings.SurfaceTransparency != clamped)
+            {
+                _settingsManager.Settings.SurfaceTransparency = clamped;
+                _settingsManager.Save();
+                ThemeManager.Apply();
+                OnPropertyChanged();
+            }
+        }
+    }
+
     public bool NotifyConnected
     {
         get => _settingsManager.Settings.NotifyConnected;
