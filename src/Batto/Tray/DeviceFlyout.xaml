@@ -14,11 +14,11 @@
         SizeToContent="WidthAndHeight"
         Width="320"
         FontFamily="Segoe UI">
-    <Border Background="#1F1F1F" BorderBrush="#3A3A3A" BorderThickness="1" CornerRadius="10" Padding="8">
+    <Border Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource ControlBrush}" BorderThickness="1" CornerRadius="10" Padding="8">
         <StackPanel>
             <TextBlock x:Name="EmptyText"
                        Text="Nenhum dispositivo conectado"
-                       FontSize="12" Foreground="#9CA3AF" Margin="8,6" Visibility="Collapsed"/>
+                       FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="8,6" Visibility="Collapsed"/>
             <ItemsControl x:Name="DeviceList">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type models:BluetoothDeviceModel}">
@@ -35,13 +35,13 @@
                             </Grid>
 
                             <StackPanel Grid.Column="1" Margin="8,0,8,0" VerticalAlignment="Center">
-                                <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis">
+                                <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis">
                                     <Run Text="{Binding TypeGlyph, Mode=OneWay}"/>
                                     <Run Text="{Binding Name, Mode=OneWay}"/>
                                 </TextBlock>
-                                <TextBlock FontSize="11" Foreground="#9CA3AF">
+                                <TextBlock FontSize="11" Foreground="{DynamicResource TextMutedBrush}">
                                     <Run Text="{Binding StatusDescription, Mode=OneWay}"/>
-                                    <Run Text="{Binding TrayStatusText, Mode=OneWay}" Foreground="#60A5FA"/>
+                                    <Run Text="{Binding TrayStatusText, Mode=OneWay}" Foreground="{DynamicResource AccentTextBrush}"/>
                                 </TextBlock>
                             </StackPanel>
 
