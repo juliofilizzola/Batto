@@ -6,8 +6,15 @@ using System.Windows.Input;
 using Batto.Battery;
 using Batto.Models;
 using Batto.Storage;
+using Batto.Theming;
 
 namespace Batto.ViewModels;
+
+public sealed record ThemeChoice(string Key, string Label)
+{
+    // The ComboBox shows the selected item through ToString, so it must return the label.
+    public override string ToString() => Label;
+}
 
 public class RelayCommand : ICommand
 {
@@ -160,6 +167,59 @@ public class MainViewModel : INotifyPropertyChanged
             {
                 _settingsManager.Settings.NotifyCriticalBattery = value;
                 _settingsManager.Save();
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public IReadOnlyList<ThemeChoice> ThemeChoices { get; } = new[]
+    {
+        new ThemeChoice(ThemeManager.SystemTheme, "Seguir o sistema"),
+        new ThemeChoice(ThemeManager.LightTheme, "Claro"),
+        new ThemeChoice(ThemeManager.DarkTheme, "Escuro")
+    };
+
+    public string Theme
+    {
+        get => _settingsManager.Settings.Theme;
+        set
+        {
+            if (_settingsManager.Settings.Theme != value)
+            {
+                _settingsManager.Settings.Theme = value;
+                _settingsManager.Save();
+                ThemeManager.Apply();
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public bool UseWindowsTransparency
+    {
+        get => _settingsManager.Settings.UseWindowsTransparency;
+        set
+        {
+            if (_settingsManager.Settings.UseWindowsTransparency != value)
+            {
+                _settingsManager.Settings.UseWindowsTransparency = value;
+                _settingsManager.Save();
+                ThemeManager.Apply();
+                OnPropertyChanged();
+            }
+        }
+    }
+
+    public int SurfaceTransparency
+    {
+        get => _settingsManager.Settings.SurfaceTransparency;
+        set
+        {
+            int clamped = Math.Clamp(value, 0, ThemeManager.MaxSurfaceTransparency);
+            if (_settingsManager.Settings.SurfaceTransparency != clamped)
+            {
+                _settingsManager.Settings.SurfaceTransparency = clamped;
+                _settingsManager.Save();
+                ThemeManager.Apply();
                 OnPropertyChanged();
             }
         }
