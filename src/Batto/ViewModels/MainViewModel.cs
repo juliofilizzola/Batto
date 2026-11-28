@@ -179,8 +179,6 @@ public class MainViewModel : INotifyPropertyChanged
         new ThemeChoice(ThemeManager.DarkTheme, "Escuro")
     };
 
-    public bool MicaSupported => ThemeManager.MicaSupported;
-
     public string Theme
     {
         get => _settingsManager.Settings.Theme;
