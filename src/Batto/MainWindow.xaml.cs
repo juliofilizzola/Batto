@@ -46,8 +46,9 @@ public partial class MainWindow : Window
 
             if (ThemeManager.MicaActive)
             {
-                // DWMWA_SYSTEMBACKDROP_TYPE = 38, DWMSBT_MAINWINDOW (Mica) = 2
-                int backdrop = 2;
+                // DWMWA_SYSTEMBACKDROP_TYPE = 38, DWMSBT_TRANSIENTWINDOW (acrylic) = 3.
+                // Acrylic blurs what is behind the window; Mica (2) only tints the wallpaper, so it looked opaque.
+                int backdrop = 3;
                 NativeMethods.DwmSetWindowAttribute(hwnd, 38, ref backdrop, sizeof(int));
 
                 // Extending the frame over the whole client area lets the backdrop show through.
