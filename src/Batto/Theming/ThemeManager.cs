@@ -52,7 +52,7 @@ public static class ThemeManager
         MicaActive = _settings.UseWindowsTransparency && MicaSupported;
 
         var resources = Application.Current.Resources;
-        foreach (var (key, color) in BuildPalette(IsDarkActive, MicaActive))
+        foreach (var (key, color) in BuildPalette(IsDarkActive, MicaActive, _settings.SurfaceTransparency))
         {
             var brush = new SolidColorBrush(color);
             brush.Freeze();
@@ -97,13 +97,19 @@ public static class ThemeManager
         Application.Current?.Dispatcher.BeginInvoke(Apply);
     }
 
-    private static IEnumerable<(string Key, Color Color)> BuildPalette(bool dark, bool mica)
+    /// <summary>Clamps the user's percentage so the surfaces never become fully invisible.</summary>
+    public const int MaxSurfaceTransparency = 60;
+
+    private static IEnumerable<(string Key, Color Color)> BuildPalette(bool dark, bool mica, int transparencyPercent)
     {
-        // Surfaces are translucent when Mica is on, so the backdrop shows through them.
+        // The window itself is see-through only when Mica is on; the cards and header use the user's level.
+        int percent = Math.Clamp(transparencyPercent, 0, MaxSurfaceTransparency);
+        byte alpha = (byte)Math.Round(255 * (100 - percent) / 100.0);
+
         Color window = mica ? Colors.Transparent : Hex(dark ? "#181818" : "#F3F3F3");
-        Color surface = mica ? Hex(dark ? "#B3202020" : "#B3FFFFFF") : Hex(dark ? "#202020" : "#FFFFFF");
-        Color card = mica ? Hex(dark ? "#B3232323" : "#B3FFFFFF") : Hex(dark ? "#232323" : "#FFFFFF");
-        Color elevated = mica ? Hex(dark ? "#B32C2C2C" : "#B3F5F5F5") : Hex(dark ? "#2C2C2C" : "#F5F5F5");
+        Color surface = WithAlpha(dark ? "#202020" : "#FFFFFF", alpha);
+        Color card = WithAlpha(dark ? "#232323" : "#FFFFFF", alpha);
+        Color elevated = WithAlpha(dark ? "#2C2C2C" : "#F5F5F5", alpha);
 
         yield return ("WindowBgBrush", window);
         yield return ("SurfaceBrush", surface);
@@ -119,4 +125,10 @@ public static class ThemeManager
     }
 
     private static Color Hex(string value) => (Color)ColorConverter.ConvertFromString(value);
+
+    private static Color WithAlpha(string value, byte alpha)
+    {
+        var color = Hex(value);
+        return Color.FromArgb(alpha, color.R, color.G, color.B);
+    }
 }
