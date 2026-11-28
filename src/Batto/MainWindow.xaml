@@ -430,9 +430,24 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Grid.Column="0">
                                     <TextBlock Text="Transparência do Windows" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
-                                    <TextBlock Text="Usa o efeito de material (Mica) do Windows 11 no fundo da janela. Disponível só no Windows 11." FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Deixa a janela translúcida, mostrando o que está por trás com desfoque (acrílico do Windows 11). Disponível só no Windows 11." FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <CheckBox Grid.Column="1" IsChecked="{Binding UseWindowsTransparency}" IsEnabled="{Binding MicaSupported}" Style="{StaticResource ModernToggle}" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+
+                        <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,10">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Nível de transparência" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}"/>
+                                    <TextBlock Text="Quanto os cartões e o cabeçalho deixam ver o fundo. Com a transparência do Windows, o fundo aparece por trás." FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+                                    <Slider Minimum="0" Maximum="60" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding SurfaceTransparency}" Width="260" HorizontalAlignment="Left" Margin="0,10,0,0"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="{Binding SurfaceTransparency, StringFormat='{}{0}%'}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center"/>
                             </Grid>
                         </Border>
 
