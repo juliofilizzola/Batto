@@ -6,26 +6,6 @@ using Xunit;
 
 namespace Batto.Linux.Tests;
 
-/// <summary>Starts Avalonia once, headless, so the window can be rendered without a display.</summary>
-internal static class HeadlessAvalonia
-{
-    private static readonly object Gate = new();
-    private static bool _started;
-
-    public static void EnsureStarted()
-    {
-        lock (Gate)
-        {
-            if (_started) return;
-            AppBuilder.Configure<App>()
-                .UseSkia()
-                .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
-                .SetupWithoutStarting();
-            _started = true;
-        }
-    }
-}
-
 public class MainWindowTests
 {
     private const string ScreenshotFileName = "batto-linux-main-window.png";
@@ -63,35 +43,36 @@ public class MainWindowTests
     [Fact]
     public void RenderMainWindow_WritesScreenshotForReview()
     {
-        HeadlessAvalonia.EnsureStarted();
+        HeadlessAvalonia.Run(() =>
+        {
+            var actions = new FakeActions();
+            var viewModel = new MainViewModel();
+            viewModel.Attach(actions, new Batto.Models.AppSettings());
+            viewModel.Load(SampleDevices());
 
-        var actions = new FakeActions();
-        var viewModel = new MainViewModel();
-        viewModel.Attach(actions, new Batto.Models.AppSettings());
-        viewModel.Load(SampleDevices());
+            var window = new UI.MainWindow(viewModel);
+            window.Show();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
 
-        var window = new UI.MainWindow(viewModel);
-        window.Show();
-        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-        window.UpdateLayout();
-        Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-        window.UpdateLayout();
+            var frame = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize((int)window.Width, (int)window.Height));
+            frame.Render(window);
 
-        var frame = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize((int)window.Width, (int)window.Height));
-        frame.Render(window);
+            string path = Path.Combine(Path.GetTempPath(), ScreenshotFileName);
+            frame.Save(path, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+            Assert.True(File.Exists(path));
 
-        string path = Path.Combine(Path.GetTempPath(), ScreenshotFileName);
-        frame.Save(path, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
-        Assert.True(File.Exists(path));
-
-        viewModel.IsSettingsTab = true;
-        window.UpdateLayout();
-        var settingsFrame = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize((int)window.Width, (int)window.Height));
-        settingsFrame.Render(window);
-        string settingsPath = Path.Combine(Path.GetTempPath(), SettingsScreenshotFileName);
-        settingsFrame.Save(settingsPath, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
-        Assert.True(File.Exists(settingsPath));
-        window.Close();
+            viewModel.IsSettingsTab = true;
+            window.UpdateLayout();
+            var settingsFrame = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize((int)window.Width, (int)window.Height));
+            settingsFrame.Render(window);
+            string settingsPath = Path.Combine(Path.GetTempPath(), SettingsScreenshotFileName);
+            settingsFrame.Save(settingsPath, new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+            Assert.True(File.Exists(settingsPath));
+            window.Close();
+        });
     }
 
     private static IReadOnlyList<BluetoothDeviceModel> SampleDevices()
