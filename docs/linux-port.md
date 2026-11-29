@@ -143,7 +143,27 @@ Opções:
 Requisitos de UI:
 - Janela principal: contadores (dispositivos, conectados, na barra), lista de dispositivos com tipo, toggle "Na Barra", prioridade e percentual
 - Aba de configurações: intervalo de atualização, notificações, início automático, `MaxTrayIcons`
-- Tema escuro, igual à versão Windows
+- Tema claro, escuro ou seguindo o sistema, e janela transparente, igual à versão Windows (ver 6.1)
+
+### 6.1 Tema e transparência (paridade com o Windows)
+
+Mesmo fluxo da versão Windows, com as mesmas chaves em `settings.json` (`Theme`, `UseWindowsTransparency`, `SurfaceTransparency`):
+
+| Etapa | Windows (WPF) | Linux (Avalonia) |
+|---|---|---|
+| Paleta | `Theming/ThemeManager.cs` | `Theming/ThemePalette.cs` (cores) e `Theming/ThemeManager.cs` (aplica) |
+| Tema do sistema | registro `AppsUseLightTheme` | `PlatformSettings.GetColorValues()` e evento `ColorValuesChanged` |
+| Cores no XAML | `DynamicResource` (`WindowBgBrush`, `ChromeBrush`, `CardBrush`…) | os mesmos nomes, em `Application.Resources` |
+| Janela transparente | `AllowsTransparency` + `WindowChrome` | `TransparencyLevelHint=Transparent` + `WindowDecorations.None` |
+| Barra de título e redimensionar | barra própria + `WindowChrome` | barra própria (`BeginMoveDrag`) e faixas nas bordas (`BeginResizeDrag`) |
+| Ligar/desligar | a janela é recriada | a janela é recriada (`App.cs`, `Rebuild`), mantendo posição, tamanho, estado e aba |
+| Nível | alfa do fundo e das barras; cartões opacos; alfa mínimo 1 | igual (`ThemePalette.BackgroundAlpha`) |
+
+O tema é aplicado antes da primeira janela: o `SettingsManager` é criado em `App.cs` e passado ao `AppServices`.
+
+Requisitos e limites:
+- A transparência precisa de um compositor ativo (KDE/KWin, Mutter, Sway, Hyprland ou X11 com compositor). Sem compositor, a janela fica sem transparência real.
+- Não há desfoque (blur) nem Mica: o fundo só fica translúcido, como no Windows.
 
 ---
 
