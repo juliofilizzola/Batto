@@ -249,7 +249,7 @@
 
     <!-- Settings tab -->
     <ScrollViewer IsVisible="{Binding IsSettingsTab}" Padding="20,16">
-      <StackPanel Spacing="10" MaxWidth="760" HorizontalAlignment="Left">
+      <StackPanel Spacing="10">
         <TextBlock Classes="sectionTitle" Text="Preferências e Inicialização" Margin="4,0,0,4" />
 
         <Border Classes="card">
