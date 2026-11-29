@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Reflection;
 using System.Windows.Input;
+using Batto.Linux.Theming;
 using Batto.Models;
 
 namespace Batto.Linux.UI;
@@ -38,6 +39,9 @@ public sealed class MainViewModel : ViewModelBase
         Raise(nameof(NotifyCriticalBattery));
         Raise(nameof(NotifyConnected));
         Raise(nameof(NotifyDisconnected));
+        Raise(nameof(SelectedTheme));
+        Raise(nameof(UseWindowsTransparency));
+        Raise(nameof(SurfaceTransparency));
     }
 
     public ObservableCollection<DeviceCardViewModel> Devices { get; } = new();
@@ -117,6 +121,55 @@ public sealed class MainViewModel : ViewModelBase
         }
     }
 
+    public IReadOnlyList<ThemeChoice> ThemeChoices { get; } =
+    [
+        new(ThemeManager.SystemTheme, "Seguir o sistema"),
+        new(ThemeManager.LightTheme, "Claro"),
+        new(ThemeManager.DarkTheme, "Escuro"),
+    ];
+
+    /// <summary>The theme choice shown in the combo box; an unknown stored value falls back to following the system.</summary>
+    public ThemeChoice SelectedTheme
+    {
+        get => ThemeChoices.FirstOrDefault(choice => choice.Key == _settings.Theme) ?? ThemeChoices[0];
+        set
+        {
+            if (value == null || _settings.Theme == value.Key) return;
+            _settings.Theme = value.Key;
+            SaveAndApplyAppearance();
+            Raise();
+        }
+    }
+
+    /// <summary>
+    /// Makes the window background see-through. The setting keeps the name it has on Windows,
+    /// so a settings file moves between the two apps unchanged.
+    /// </summary>
+    public bool UseWindowsTransparency
+    {
+        get => _settings.UseWindowsTransparency;
+        set
+        {
+            if (_settings.UseWindowsTransparency == value) return;
+            _settings.UseWindowsTransparency = value;
+            SaveAndApplyAppearance();
+            Raise();
+        }
+    }
+
+    public int SurfaceTransparency
+    {
+        get => _settings.SurfaceTransparency;
+        set
+        {
+            int clamped = Math.Clamp(value, 0, ThemeManager.MaxSurfaceTransparency);
+            if (_settings.SurfaceTransparency == clamped) return;
+            _settings.SurfaceTransparency = clamped;
+            SaveAndApplyAppearance();
+            Raise();
+        }
+    }
+
     public bool StartWithSystem
     {
         get => _settings.StartWithWindows;
@@ -167,4 +220,13 @@ public sealed class MainViewModel : ViewModelBase
     }
 
     private void Save() => _actions?.SaveSettings();
+
+    private void SaveAndApplyAppearance()
+    {
+        Save();
+        ThemeManager.Apply();
+    }
 }
+
+/// <summary>One entry of the theme combo box: the value stored in the settings and the text shown.</summary>
+public sealed record ThemeChoice(string Key, string Label);
