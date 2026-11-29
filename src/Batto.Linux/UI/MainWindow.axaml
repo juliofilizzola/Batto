@@ -9,9 +9,8 @@
         Height="680"
         MinWidth="760"
         MinHeight="480"
-        Background="#181818"
-        Foreground="#F3F3F3"
-        RequestedThemeVariant="Dark">
+        Background="Transparent"
+        Foreground="{DynamicResource TextBrush}">
 
   <Window.Styles>
     <!-- Switches show only their label, without the On/Off text the default template adds -->
@@ -20,69 +19,114 @@
       <Setter Property="OffContent" Value="" />
     </Style>
     <Style Selector="Border.card">
-      <Setter Property="Background" Value="#232323" />
-      <Setter Property="BorderBrush" Value="#333333" />
+      <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="10" />
       <Setter Property="Padding" Value="16,14" />
     </Style>
     <Style Selector="Border.chip">
-      <Setter Property="Background" Value="#252525" />
-      <Setter Property="BorderBrush" Value="#353535" />
+      <Setter Property="Background" Value="{DynamicResource CardBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="12" />
       <Setter Property="Padding" Value="10,4" />
       <Setter Property="Margin" Value="4,0" />
     </Style>
     <Style Selector="Border.pill">
-      <Setter Property="Background" Value="#2C2C2C" />
+      <Setter Property="Background" Value="{DynamicResource ElevatedBrush}" />
       <Setter Property="CornerRadius" Value="10" />
       <Setter Property="Padding" Value="8,2" />
       <Setter Property="Margin" Value="10,0,0,0" />
     </Style>
     <Style Selector="TextBlock.muted">
-      <Setter Property="Foreground" Value="#888888" />
+      <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
       <Setter Property="FontSize" Value="12" />
     </Style>
     <Style Selector="TextBlock.subtle">
-      <Setter Property="Foreground" Value="#AAAAAA" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
       <Setter Property="FontSize" Value="12" />
     </Style>
     <Style Selector="TextBlock.sectionTitle">
-      <Setter Property="Foreground" Value="#9CA3AF" />
+      <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+      <Setter Property="Effect" Value="{DynamicResource TopTextShadow}" />
       <Setter Property="FontSize" Value="14" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="TextBlock.settingTitle">
-      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
       <Setter Property="FontSize" Value="14" />
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
     <Style Selector="Button.secondary">
-      <Setter Property="Background" Value="#2C2C2C" />
-      <Setter Property="Foreground" Value="#E5E7EB" />
-      <Setter Property="BorderBrush" Value="#404040" />
+      <Setter Property="Background" Value="{DynamicResource ElevatedBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource StrokeBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="6" />
       <Setter Property="Padding" Value="12,6" />
     </Style>
     <Style Selector="ToggleButton.nav">
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="#9CA3AF" />
+      <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Padding" Value="12,6" />
       <Setter Property="CornerRadius" Value="6" />
     </Style>
     <Style Selector="ToggleButton.nav:checked">
-      <Setter Property="Background" Value="#2E384D" />
-      <Setter Property="Foreground" Value="#60A5FA" />
+      <Setter Property="Background" Value="{DynamicResource AccentChipBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentTextBrush}" />
+    </Style>
+    <!-- Title bar buttons, used only by the transparent window (it has no system title bar) -->
+    <Style Selector="Button.caption">
+      <Setter Property="Width" Value="46" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Effect" Value="{DynamicResource TopTextShadow}" />
+    </Style>
+    <Style Selector="Button.caption:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource ElevatedBrush}" />
+    </Style>
+    <Style Selector="Button.captionClose:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#C42B1C" />
+      <Setter Property="TextElement.Foreground" Value="White" />
+    </Style>
+    <!-- Invisible strips along the window edges: with no system frame they are the resize handles -->
+    <Style Selector="Border.grip">
+      <Setter Property="Background" Value="Transparent" />
     </Style>
   </Window.Styles>
 
+  <!-- Resize grips sit on top of the window; the outline is only visible on the transparent window, where there is no system frame -->
+  <Grid>
+  <Border x:Name="WindowOutline" Background="{DynamicResource WindowBgBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0">
   <DockPanel>
 
+    <!-- Custom title bar: shown only on the transparent window -->
+    <Border x:Name="CustomTitleBar" DockPanel.Dock="Top" Height="32" Background="{DynamicResource ChromeBrush}" IsVisible="False"
+            PointerPressed="OnTitleBarPressed" DoubleTapped="OnTitleBarDoubleTapped">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="10,0,0,0" IsHitTestVisible="False">
+          <Image Source="avares://batto/Assets/batto.png" Width="16" Height="16" />
+          <TextBlock x:Name="TitleText" FontSize="12" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" Effect="{DynamicResource TopTextShadow}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal">
+          <Button Classes="caption" Content="&#x2014;" ToolTip.Tip="Minimizar" Click="OnCaptionMinimizeClicked" />
+          <Button x:Name="MaximizeButton" Classes="caption" Content="&#x25A1;" ToolTip.Tip="Maximizar" Click="OnCaptionMaximizeClicked" />
+          <Button Classes="caption captionClose" Content="&#x2715;" ToolTip.Tip="Fechar" Click="OnCaptionCloseClicked" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
     <!-- Header: brand and actions on top, summary chips below -->
-    <Border DockPanel.Dock="Top" Background="#202020" BorderBrush="#303030" BorderThickness="0,0,0,1" Padding="20,14">
+    <Border DockPanel.Dock="Top" Background="{DynamicResource ChromeBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,0,0,1" Padding="20,14">
       <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto">
         <StackPanel Orientation="Horizontal" Spacing="14">
           <Border Width="38" Height="38" CornerRadius="8" Background="#0078D4" Padding="5">
@@ -90,12 +134,12 @@
           </Border>
           <StackPanel Spacing="2">
             <StackPanel Orientation="Horizontal" Spacing="8">
-              <TextBlock Text="Batto" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF" />
-              <Border Background="#2E384D" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
-                <TextBlock Text="System Tray" FontSize="11" FontWeight="SemiBold" Foreground="#60A5FA" />
+              <TextBlock Text="Batto" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" Effect="{DynamicResource TopTextShadow}" />
+              <Border Background="{DynamicResource AccentChipBrush}" CornerRadius="4" Padding="6,2" VerticalAlignment="Center">
+                <TextBlock Text="System Tray" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextBrush}" />
               </Border>
             </StackPanel>
-            <TextBlock Text="Monitor de bateria Bluetooth na barra de tarefas" FontSize="12" Foreground="#9CA3AF" />
+            <TextBlock Text="Monitor de bateria Bluetooth na barra de tarefas" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Effect="{DynamicResource TopTextShadow}" />
           </StackPanel>
         </StackPanel>
 
@@ -107,21 +151,21 @@
 
         <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,12,0,0">
           <Border Classes="chip">
-            <TextBlock FontSize="12" Foreground="#D1D5DB">
+            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}">
               <Run Text="Dispositivos: " />
-              <Run Text="{Binding TotalDevices}" FontWeight="Bold" Foreground="#FFFFFF" />
+              <Run Text="{Binding TotalDevices}" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" />
             </TextBlock>
           </Border>
           <Border Classes="chip">
-            <TextBlock FontSize="12" Foreground="#D1D5DB">
+            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}">
               <Run Text="Conectados: " />
               <Run Text="{Binding ConnectedDevices}" FontWeight="Bold" Foreground="#22C55E" />
             </TextBlock>
           </Border>
           <Border Classes="chip">
-            <TextBlock FontSize="12" Foreground="#D1D5DB">
+            <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}">
               <Run Text="Na Barra: " />
-              <Run Text="{Binding TrayDevices}" FontWeight="Bold" Foreground="#38BDF8" />
+              <Run Text="{Binding TrayDevices}" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" />
             </TextBlock>
           </Border>
         </StackPanel>
@@ -129,9 +173,9 @@
     </Border>
 
     <!-- Footer: status line and minimize action -->
-    <Border DockPanel.Dock="Bottom" Background="#1D1D1D" BorderBrush="#2A2A2A" BorderThickness="0,1,0,0" Padding="20,10">
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource ChromeBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0" Padding="20,10">
       <Grid ColumnDefinitions="*,Auto">
-        <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="#9CA3AF" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" Effect="{DynamicResource TopTextShadow}" VerticalAlignment="Center" />
         <Button Grid.Column="1" Classes="secondary" Content="Minimizar para a Bandeja" Command="{Binding MinimizeCommand}" />
       </Grid>
     </Border>
@@ -148,13 +192,13 @@
               <Border Classes="card" Margin="0,0,0,10">
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto">
 
-                  <Border Grid.Column="0" Width="48" Height="48" CornerRadius="8" Background="#2C2C2C" VerticalAlignment="Center" Margin="0,0,16,0">
+                  <Border Grid.Column="0" Width="48" Height="48" CornerRadius="8" Background="{DynamicResource ElevatedBrush}" VerticalAlignment="Center" Margin="0,0,16,0">
                     <TextBlock Text="{Binding TypeGlyph}" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center" />
                   </Border>
 
                   <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
                     <StackPanel Orientation="Horizontal">
-                      <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" Foreground="#FFFFFF" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis" />
                       <Border Classes="pill">
                         <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding StatusBrush}" />
                       </Border>
@@ -171,7 +215,7 @@
                     </StackPanel>
                   </StackPanel>
 
-                  <Border Grid.Column="2" Background="#1D222A" BorderBrush="#353E4D" BorderThickness="1" CornerRadius="8"
+                  <Border Grid.Column="2" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1" CornerRadius="8"
                           Padding="14,8" VerticalAlignment="Center" Margin="0,0,20,0">
                     <TextBlock Text="{Binding BatteryText}" FontSize="16" FontWeight="Bold" Foreground="{Binding BatteryBrush}" VerticalAlignment="Center" />
                   </Border>
@@ -211,6 +255,43 @@
         <Border Classes="card">
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel Spacing="2">
+              <TextBlock Classes="settingTitle" Text="Tema" />
+              <TextBlock Classes="muted" Text="Escolha claro, escuro ou seguir o modo do sistema" />
+            </StackPanel>
+            <ComboBox Grid.Column="1" ItemsSource="{Binding ThemeChoices}" SelectedItem="{Binding SelectedTheme}" Width="180" VerticalAlignment="Center">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="ui:ThemeChoice">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+        </Border>
+
+        <Border Classes="card">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="settingTitle" Text="Janela transparente" />
+              <TextBlock Classes="muted" TextWrapping="Wrap" Text="Deixa o fundo da janela transparente, sem desfoque. Precisa de um compositor ativo. A janela é reaberta ao ligar ou desligar." />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding UseWindowsTransparency}" />
+          </Grid>
+        </Border>
+
+        <Border Classes="card">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Classes="settingTitle" Text="Nível de transparência" />
+              <TextBlock Classes="muted" TextWrapping="Wrap" Text="Quanto o fundo da janela deixa ver o que está por trás. Os cartões e o cabeçalho mantêm o contraste." />
+              <Slider Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding SurfaceTransparency}" Width="260" HorizontalAlignment="Left" Margin="0,10,0,0" />
+            </StackPanel>
+            <TextBlock Grid.Column="1" Text="{Binding SurfaceTransparency, StringFormat='{}{0}%'}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+
+        <Border Classes="card">
+          <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
               <TextBlock Classes="settingTitle" Text="Intervalo de Atualização da Bateria" />
               <TextBlock Classes="muted" Text="Frequência em segundos para checagem em segundo plano" />
             </StackPanel>
@@ -242,19 +323,19 @@
           <StackPanel Spacing="10">
             <TextBlock Classes="settingTitle" Text="Notificações" />
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="Alerta de bateria baixa (abaixo de 20%)" Foreground="#CCCCCC" VerticalAlignment="Center" />
+              <TextBlock Text="Alerta de bateria baixa (abaixo de 20%)" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
               <ToggleSwitch Grid.Column="1" IsChecked="{Binding NotifyLowBattery}" />
             </Grid>
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="Alerta de bateria crítica (abaixo de 10%)" Foreground="#CCCCCC" VerticalAlignment="Center" />
+              <TextBlock Text="Alerta de bateria crítica (abaixo de 10%)" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
               <ToggleSwitch Grid.Column="1" IsChecked="{Binding NotifyCriticalBattery}" />
             </Grid>
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="Notificar quando dispositivo conectar" Foreground="#CCCCCC" VerticalAlignment="Center" />
+              <TextBlock Text="Notificar quando dispositivo conectar" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
               <ToggleSwitch Grid.Column="1" IsChecked="{Binding NotifyConnected}" />
             </Grid>
             <Grid ColumnDefinitions="*,Auto">
-              <TextBlock Text="Notificar quando dispositivo desconectar" Foreground="#CCCCCC" VerticalAlignment="Center" />
+              <TextBlock Text="Notificar quando dispositivo desconectar" Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center" />
               <ToggleSwitch Grid.Column="1" IsChecked="{Binding NotifyDisconnected}" />
             </Grid>
           </StackPanel>
@@ -275,11 +356,24 @@
           <StackPanel Spacing="4">
             <TextBlock Classes="settingTitle" Text="Batto" FontSize="18" />
             <TextBlock Classes="muted" Text="Monitor de bateria Bluetooth na barra de tarefas" />
-            <TextBlock Text="{Binding VersionText}" Foreground="#93C5FD" FontSize="12" Margin="0,8,0,0" />
+            <TextBlock Text="{Binding VersionText}" Foreground="{DynamicResource AccentTextBrush}" FontSize="12" Margin="0,8,0,0" />
           </StackPanel>
         </Border>
       </StackPanel>
     </ScrollViewer>
     </Grid>
   </DockPanel>
+  </Border>
+
+  <Grid x:Name="ResizeGrips" IsVisible="False">
+    <Border Classes="grip" Tag="North" Height="5" VerticalAlignment="Top" Margin="10,0" Cursor="SizeNorthSouth" PointerPressed="OnResizeGripPressed" />
+    <Border Classes="grip" Tag="South" Height="5" VerticalAlignment="Bottom" Margin="10,0" Cursor="SizeNorthSouth" PointerPressed="OnResizeGripPressed" />
+    <Border Classes="grip" Tag="West" Width="5" HorizontalAlignment="Left" Margin="0,10" Cursor="SizeWestEast" PointerPressed="OnResizeGripPressed" />
+    <Border Classes="grip" Tag="East" Width="5" HorizontalAlignment="Right" Margin="0,10" Cursor="SizeWestEast" PointerPressed="OnResizeGripPressed" />
+    <Border Classes="grip" Tag="NorthWest" Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="TopLeftCorner" PointerPressed="OnResizeGripPressed" />
+    <Border Classes="grip" Tag="NorthEast" Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="TopRightCorner" PointerPressed="OnResizeGripPressed" />
+    <Border Classes="grip" Tag="SouthWest" Width="10" Height="10" HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="BottomLeftCorner" PointerPressed="OnResizeGripPressed" />
+    <Border Classes="grip" Tag="SouthEast" Width="10" Height="10" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="BottomRightCorner" PointerPressed="OnResizeGripPressed" />
+  </Grid>
+  </Grid>
 </Window>

@@ -36,9 +36,10 @@ public sealed class AppServices : IDisposable
     }
 
     /// <param name="session">Session bus, shared with the single-instance check.</param>
+    /// <param name="settings">Settings already loaded by the app, so the window can be themed before the services start.</param>
     /// <param name="show">Opens the main window (tray left click and menu entry).</param>
     /// <param name="quit">Exits the application (tray menu entry).</param>
-    public static async Task<AppServices> CreateAsync(DBusConnection session, Action show, Action quit)
+    public static async Task<AppServices> CreateAsync(DBusConnection session, SettingsManager settings, Action show, Action quit)
     {
         var systemAddress = DBusAddress.System
             ?? throw new InvalidOperationException("The system D-Bus is not available.");
@@ -49,7 +50,6 @@ public sealed class AppServices : IDisposable
         var source = new BlueZDeviceSource(registry);
         var reader = new BlueZBatteryReader(registry);
 
-        var settings = new SettingsManager(autostart: new LinuxAutostart());
         var notifier = new FreedesktopNotifier(session);
         var notifications = new NotificationManager(settings.Settings, notifier.Show);
 
