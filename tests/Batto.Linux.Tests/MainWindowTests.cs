@@ -46,9 +46,13 @@ public class MainWindowTests
         HeadlessAvalonia.Run(() =>
         {
             var actions = new FakeActions();
+            var settings = new Batto.Models.AppSettings { Theme = Batto.Linux.Theming.ThemeManager.DarkTheme };
             var viewModel = new MainViewModel();
-            viewModel.Attach(actions, new Batto.Models.AppSettings());
+            viewModel.Attach(actions, settings);
             viewModel.Load(SampleDevices());
+
+            // The app applies the theme before the first window; without it the cards have no brushes.
+            Batto.Linux.Theming.ThemeManager.Initialize(settings);
 
             var window = new UI.MainWindow(viewModel);
             window.Show();
