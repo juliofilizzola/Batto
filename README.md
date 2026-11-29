@@ -1,11 +1,12 @@
 # Batto — Bluetooth Battery Tray ⚡
 
-> Monitor nativo de bateria para dispositivos Bluetooth na barra de tarefas do Windows 10 e Windows 11.
+> Monitor nativo de bateria para dispositivos Bluetooth na bandeja do sistema: Windows 10/11 (WPF) e Linux (Avalonia).
 
-![Batto Concept](https://img.shields.io/badge/Windows-11%20%7C%2010-0078D4?logo=windows)
+[![Release](https://img.shields.io/github/v/release/juliofilizzola/Batto?color=22C55E)](https://github.com/juliofilizzola/Batto/releases/latest)
+![Windows](https://img.shields.io/badge/Windows-11%20%7C%2010-0078D4?logo=windows)
+![Linux](https://img.shields.io/badge/Linux-BlueZ%20%2B%20SNI-FCC624?logo=linux&logoColor=black)
 ![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)
-![Architecture](https://img.shields.io/badge/Architecture-Modular-22C55E)
-![Tests](https://img.shields.io/badge/Tests-60%20Passed-success)
+[![Licença: MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-blue.svg)](LICENSE)
 
 ---
 
@@ -23,7 +24,17 @@
 
 ## 🎯 Objetivo Principal
 
-O **Batto** exibe o nível de bateria dos seus fones, mouses, teclados e controles Bluetooth **diretamente na área de notificação da barra de tarefas (System Tray)**, ao lado do relógio do Windows, sem a necessidade de manter janelas abertas ou clicar em menus.
+O **Batto** exibe o nível de bateria dos seus fones, mouses, teclados e controles Bluetooth **diretamente na área de notificação da barra de tarefas (System Tray)**, ao lado do relógio, sem a necessidade de manter janelas abertas ou clicar em menus.
+
+### ⬇️ Download
+
+Os instaladores e pacotes ficam na página de [**Releases**](https://github.com/juliofilizzola/Batto/releases/latest):
+
+| Sistema | Arquivo | Como instalar |
+|---|---|---|
+| Windows 10/11 | `Batto_Setup_vX.Y.Z.exe` | Execute o instalador |
+| Arch / Garuda | `batto-X.Y.Z-1-x86_64.pkg.tar.zst` | `sudo pacman -U <arquivo>` |
+| Outras distros Linux | código-fonte | veja [Linux](#-linux-garuda-arch-ubuntu) |
 
 ---
 
@@ -41,7 +52,8 @@ O **Batto** exibe o nível de bateria dos seus fones, mouses, teclados e control
   - 🔴 **0% a 19%**: Bateria Crítica (`#EF4444`)
 - **Notificações Inteligentes**: Alertas nativos ao atingir 20% e 10%, e ao conectar/desconectar, com mecanismo de debouncing contra spam.
 - **Resiliência ao Explorer**: Monitora a mensagem `TaskbarCreated` e restaura automaticamente todos os ícones da bandeja caso o `explorer.exe` seja reiniciado ou trave.
-- **Interface Moderna Windows 11**: UI minimalista em WPF com tema escuro imersivo, cantos arredondados e suporte a controle individual de visibilidade e prioridade.
+- **Interface Moderna**: UI minimalista com cantos arredondados e controle individual de visibilidade e prioridade de cada dispositivo (WPF no Windows, Avalonia no Linux).
+- **Tema e Transparência**: tema claro, escuro ou seguindo o sistema, e janela transparente com nível ajustável (0 a 100%). O mesmo fluxo e as mesmas chaves de configuração nas duas plataformas. Ao ligar ou desligar a transparência, a janela é recriada mantendo posição, tamanho e aba.
 - **Execução Leve em Segundo Plano**: Inicia minimizado, consome quase zero de CPU e memória, e conta com menu de contexto completo em cada ícone.
 
 ---
@@ -64,11 +76,24 @@ src/Batto/               # App Windows (WPF) — implementa as interfaces da Cor
 ├── Storage/             # WindowsAutostart (chave Run do registro)
 ├── Platform/            # WpfUiDispatcher
 ├── Native/              # P/Invoke Win32 (Shell_NotifyIcon, HICON, TaskbarCreated)
+├── Theming/             # ThemeManager: tema claro/escuro e transparência
 ├── Tray/                # Gerenciador da System Tray e renderizador GDI+
 ├── ViewModels/          # ViewModel com MVVM e comandos
 ├── MainWindow.xaml      # Interface WPF moderna estilo Windows 11
 ├── App.xaml             # Composição das dependências, ciclo de vida e instância única
 └── app.manifest         # Manifesto DPI PerMonitorV2
+
+src/Batto.Linux/         # App Linux (Avalonia) — implementa as mesmas interfaces da Core
+├── Bluez/               # BlueZ via D-Bus
+├── Notifications/       # org.freedesktop.Notifications
+├── Tray/                # StatusNotifierItem (SNI)
+├── Theming/             # ThemePalette e ThemeManager (paridade com o Windows)
+└── UI/                  # MainWindow e MainViewModel
+
+tests/                   # Batto.Tests (Core e Windows) e Batto.Linux.Tests (xunit)
+packaging/linux/         # PKGBUILD, atalho .desktop e regra udev
+scripts/                 # install/uninstall do Windows e scripts/linux
+docs/                    # Capturas de tela e guia do port Linux (linux-port.md)
 ```
 
 ---
@@ -84,8 +109,11 @@ src/Batto/               # App Windows (WPF) — implementa as interfaces da Cor
 # Compilar a solução
 dotnet build
 
-# Executar suite completa de 60 testes unitários
+# Executar a suíte de testes (Windows)
 dotnet test
+
+# No Linux, rode apenas os testes do port Linux
+dotnet test tests/Batto.Linux.Tests
 
 # Executar o aplicativo
 dotnet run --project src/Batto/Batto.csproj
@@ -138,6 +166,9 @@ cd packaging/linux && makepkg -si
 ```
 O `PKGBUILD` compila a partir deste checkout e instala em `/usr/bin/batto`, com atalho, ícone e regra udev em `/usr/lib/udev/rules.d/`.
 
+### Tema e transparência
+Na aba **Configurações** é possível escolher o tema (seguir o sistema, claro ou escuro) e ligar a janela transparente, com controle do nível. A transparência real exige um compositor ativo (KDE/KWin, Mutter, Sway, Hyprland ou X11 com compositor). Detalhes em [`docs/linux-port.md`](docs/linux-port.md).
+
 ### Desenvolvimento
 Abra `src/Batto.Linux/Batto.Linux.csproj` no Rider ou no Visual Studio Code. Diagnóstico sem interface: `batto --probe-bluez` (lista dispositivos e bateria) e `batto --probe-notify` (envia uma notificação de teste).
 
@@ -164,5 +195,12 @@ Se o Windows ainda assim ocultar algum ícone:
 
 ---
 
+## 🤝 Contribuindo
+
+Issues e pull requests são bem-vindos. Use commits no padrão *conventional commits* em minúsculas (`feat:`, `fix:`, `chore:`, `test:`, `docs:`) e descreva a PR com Resumo, Antes/depois, Como testar e Pontos de atenção.
+
+---
+
 ## 📄 Licença
-Distribuído sob a licença MIT.
+
+Distribuído sob a licença MIT. Veja o arquivo [LICENSE](LICENSE) para o texto completo.
