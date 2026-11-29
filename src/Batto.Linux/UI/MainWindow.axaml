@@ -254,7 +254,7 @@
 
         <Border Classes="card">
           <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="2">
+            <StackPanel Spacing="2" Margin="0,0,16,0">
               <TextBlock Classes="settingTitle" Text="Tema" />
               <TextBlock Classes="muted" Text="Escolha claro, escuro ou seguir o modo do sistema" />
             </StackPanel>
@@ -270,7 +270,7 @@
 
         <Border Classes="card">
           <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="2">
+            <StackPanel Spacing="2" Margin="0,0,16,0">
               <TextBlock Classes="settingTitle" Text="Janela transparente" />
               <TextBlock Classes="muted" TextWrapping="Wrap" Text="Deixa o fundo da janela transparente, sem desfoque. Precisa de um compositor ativo. A janela é reaberta ao ligar ou desligar." />
             </StackPanel>
@@ -280,10 +280,10 @@
 
         <Border Classes="card">
           <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="2">
+            <StackPanel Spacing="2" Margin="0,0,16,0">
               <TextBlock Classes="settingTitle" Text="Nível de transparência" />
               <TextBlock Classes="muted" TextWrapping="Wrap" Text="Quanto o fundo da janela deixa ver o que está por trás. Os cartões e o cabeçalho mantêm o contraste." />
-              <Slider Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding SurfaceTransparency}" Width="260" HorizontalAlignment="Left" Margin="0,10,0,0" />
+              <Slider Minimum="0" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding SurfaceTransparency}" Width="260" HorizontalAlignment="Left" Margin="0,0,0,-12" />
             </StackPanel>
             <TextBlock Grid.Column="1" Text="{Binding SurfaceTransparency, StringFormat='{}{0}%'}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}" VerticalAlignment="Center" />
           </Grid>
@@ -291,7 +291,7 @@
 
         <Border Classes="card">
           <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="2">
+            <StackPanel Spacing="2" Margin="0,0,16,0">
               <TextBlock Classes="settingTitle" Text="Intervalo de Atualização da Bateria" />
               <TextBlock Classes="muted" Text="Frequência em segundos para checagem em segundo plano" />
             </StackPanel>
@@ -301,7 +301,7 @@
 
         <Border Classes="card">
           <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="2">
+            <StackPanel Spacing="2" Margin="0,0,16,0">
               <TextBlock Classes="settingTitle" Text="Iniciar com o sistema" />
               <TextBlock Classes="muted" Text="Inicia o Batto automaticamente ao entrar na sessão (XDG autostart)" />
             </StackPanel>
@@ -311,7 +311,7 @@
 
         <Border Classes="card">
           <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="2">
+            <StackPanel Spacing="2" Margin="0,0,16,0">
               <TextBlock Classes="settingTitle" Text="Iniciar minimizado" />
               <TextBlock Classes="muted" Text="Mantém a janela oculta ao iniciar, exibindo apenas o ícone na bandeja" />
             </StackPanel>
@@ -343,7 +343,7 @@
 
         <Border Classes="card">
           <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Spacing="2">
+            <StackPanel Spacing="2" Margin="0,0,16,0">
               <TextBlock Classes="settingTitle" Text="Gerenciar Aplicativo" />
               <TextBlock Classes="muted" Text="Fechar a janela minimiza o Batto para a bandeja do sistema." />
             </StackPanel>
