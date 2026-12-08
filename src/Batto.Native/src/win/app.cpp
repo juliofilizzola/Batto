@@ -76,7 +76,7 @@ LRESULT CALLBACK MessageWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
                 case WM_LBUTTONUP:
                 case WM_LBUTTONDBLCLK:
                 case NIN_SELECT:
-                case NIN_KEYSELECT: MainWindow_Show(g_app->instance); break;
+                case NIN_KEYSELECT: Flyout_Show(); break;
                 case WM_RBUTTONUP:
                 case WM_CONTEXTMENU: g_app->ShowContextMenu(); break;
                 default: break;
@@ -99,7 +99,7 @@ LRESULT CALLBACK MessageWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
 
         case WM_COMMAND:
             switch (LOWORD(wParam)) {
-                case IDM_OPEN: MainWindow_Show(g_app->instance); break;
+                case IDM_OPEN: Flyout_Show(); break;
                 case IDM_REFRESH: g_app->RefreshAll(); break;
                 case IDM_AUTOSTART: {
                     bool enable = !IsAutostartEnabled();
@@ -227,7 +227,7 @@ void AppState::ShowBalloon(const NotificationPayload& payload) {
 
 void AppState::ShowContextMenu() {
     HMENU menu = CreatePopupMenu();
-    AppendMenuW(menu, MF_STRING, IDM_OPEN, L"Abrir Gerenciador Batto");
+    AppendMenuW(menu, MF_STRING, IDM_OPEN, L"Mostrar dispositivos");
     AppendMenuW(menu, MF_STRING, IDM_REFRESH, L"Atualizar Todos os Dispositivos");
     AppendMenuW(menu, MF_STRING | (IsAutostartEnabled() ? MF_CHECKED : 0), IDM_AUTOSTART, L"Iniciar com o Windows");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
@@ -250,7 +250,6 @@ void AppState::ApplyRefreshInterval() {
 void AppState::OnDevicesChanged() {
     UpdateTray();
     Flyout_Invalidate();
-    MainWindow_Refresh();
 }
 
 }  // namespace batto::win
@@ -269,8 +268,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int) {
 
     INITCOMMONCONTROLSEX icc{sizeof(icc), ICC_LISTVIEW_CLASSES};
     InitCommonControlsEx(&icc);
-
-    bool startMinimized = wcsstr(GetCommandLineW(), L"--minimized") != nullptr;
 
     WNDCLASSEXW wc{};
     wc.cbSize = sizeof(wc);
@@ -309,8 +306,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int) {
     app.bluetooth.Start();
     app.UpdateTray();
     app.RefreshAll();
-
-    if (!startMinimized) MainWindow_Show(instance);
 
     MSG msg;
     while (GetMessageW(&msg, nullptr, 0, 0) > 0) {
