@@ -113,10 +113,18 @@ bool SettingsStore::Save() const {
 
     std::error_code ec;
     fs::create_directories(fs::path(path_).parent_path(), ec);
-    std::ofstream out(path_, std::ios::binary | std::ios::trunc);
-    if (!out) return false;
-    out << json::Serialize(json::Value{root});
-    return static_cast<bool>(out);
+
+    // Write a temp file, then rename it over the old one: a crash never leaves a half-written file
+    const fs::path tmp = path_ + ".tmp";
+    {
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        if (!out) return false;
+        out << json::Serialize(json::Value{root});
+        out.flush();
+        if (!out) return false;
+    }
+    fs::rename(tmp, path_, ec);
+    return !ec;
 }
 
 }  // namespace batto
