@@ -57,11 +57,11 @@ std::wstring Wide(const std::string& s) {
     return w;
 }
 
-// Only devices shown on the tray; hidden ones are listed in the tray menu
+// Only connected devices shown on the tray; hidden ones are listed in the tray menu
 std::vector<const DeviceInfo*> VisibleDevices() {
     std::vector<const DeviceInfo*> list;
     for (const DeviceInfo* d : g_app->monitor.OrderedDevices()) {
-        if (d->isTrayVisible) list.push_back(d);
+        if (d->isTrayVisible && d->isConnected) list.push_back(d);
     }
     return list;
 }
@@ -132,8 +132,7 @@ void Paint(HWND hwnd, HDC hdc) {
 
         SetTextColor(hdc, p.muted);
         SelectObject(hdc, fontSmall);
-        std::wstring status = d->isConnected ? L"Conectado" : L"Desconectado";
-        if (d->isTrayVisible) status += L" · na barra";
+        std::wstring status = L"Conectado";
         RECT statusRect{client.left + kPad + 34, y + 22, client.right - 52, y + 36};
         DrawTextW(hdc, status.c_str(), -1, &statusRect, DT_LEFT | DT_SINGLELINE);
 
