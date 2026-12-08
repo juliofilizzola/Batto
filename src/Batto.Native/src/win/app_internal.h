@@ -56,12 +56,6 @@ void Flyout_Show();
 void Flyout_ScheduleHide();
 void Flyout_Invalidate();
 
-// Main window (device list)
-void MainWindow_Show(HINSTANCE instance);
-void MainWindow_Refresh();
-
-// Settings window (singleton)
-
 // Shared colours for the current theme
 struct Palette {
     COLORREF surface, border, text, muted, accent;

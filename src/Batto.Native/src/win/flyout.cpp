@@ -1,5 +1,8 @@
-// Hover card over the tray icon: one row per device shown in the tray. Never takes focus.
+// Device card over the tray icon: one row per device. Never takes focus.
+// Double-click a row toggles "Mostrar na barra"; right-click opens the menu with icon type and priority.
 #include <windows.h>
+#include <windowsx.h>
+#include <dwmapi.h>
 
 #include <algorithm>
 #include <string>
@@ -20,9 +23,18 @@ constexpr int kRowHeight = 42;
 constexpr int kPad = 6;
 constexpr int kEmptyHeight = 34;
 constexpr UINT_PTR kHideDelayMs = 400;
+constexpr BYTE kOpacity = 250;  // 0-255; about 98% opaque
+constexpr UINT IdToggleTray = 2001;
+constexpr UINT IdTypeBase = 2100;   // 2100 + DeviceType
+constexpr UINT IdPriorityUp = 2201;
+constexpr UINT IdPriorityDown = 2202;
+constexpr DeviceType kTypes[] = {DeviceType::Generic, DeviceType::Headphones, DeviceType::Headset,
+                                 DeviceType::Speaker, DeviceType::Mouse, DeviceType::Keyboard,
+                                 DeviceType::Gamepad, DeviceType::Phone, DeviceType::Pen};
 
 HWND g_flyout = nullptr;
 bool g_tracking = false;
+std::string g_menuId;  // device the open context menu belongs to
 
 COLORREF Rgb(std::string_view hex) {
     auto nib = [](char c) -> int {
@@ -37,17 +49,40 @@ COLORREF Rgb(std::string_view hex) {
     return RGB(r, g, b);
 }
 
-std::vector<const DeviceInfo*> FlyoutDevices() {
+std::wstring Wide(const std::string& s) {
+    if (s.empty()) return {};
+    int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), nullptr, 0);
+    std::wstring w(n, L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, s.data(), static_cast<int>(s.size()), w.data(), n);
+    return w;
+}
+
+// Only connected devices shown on the tray; hidden ones are listed in the tray menu
+std::vector<const DeviceInfo*> VisibleDevices() {
     std::vector<const DeviceInfo*> list;
-    for (const auto* d : g_app->monitor.OrderedDevices()) {
+    for (const DeviceInfo* d : g_app->monitor.OrderedDevices()) {
         if (d->isTrayVisible && d->isConnected) list.push_back(d);
     }
     return list;
 }
 
+// Row order is the same as Paint: VisibleDevices() returns the same list each time
+const DeviceInfo* DeviceAt(int row) {
+    auto list = VisibleDevices();
+    return row >= 0 && row < static_cast<int>(list.size()) ? list[row] : nullptr;
+}
+
+int RowAt(LPARAM lParam) {
+    int y = GET_Y_LPARAM(lParam) - kPad;
+    return y < 0 ? -1 : y / kRowHeight;
+}
+
 int DesiredHeight() {
-    int rows = static_cast<int>(FlyoutDevices().size());
-    return rows == 0 ? kEmptyHeight + 2 * kPad : rows * kRowHeight + 2 * kPad;
+    int rows = static_cast<int>(VisibleDevices().size());
+    int height = rows == 0 ? kEmptyHeight + 2 * kPad : rows * kRowHeight + 2 * kPad;
+    RECT work;
+    SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
+    return std::min(height, static_cast<int>(work.bottom - work.top) - 8);  // rows past this are cut off
 }
 
 void Paint(HWND hwnd, HDC hdc) {
@@ -74,12 +109,12 @@ void Paint(HWND hwnd, HDC hdc) {
                             CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
     HGDIOBJ oldFont = SelectObject(hdc, fontName);
 
-    auto devices = FlyoutDevices();
+    auto devices = VisibleDevices();
     if (devices.empty()) {
         SetTextColor(hdc, p.muted);
         RECT r{client.left + kPad + 6, client.top + kPad, client.right - kPad, client.bottom - kPad};
         SelectObject(hdc, fontSmall);
-        DrawTextW(hdc, L"Nenhum dispositivo conectado", -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+        DrawTextW(hdc, L"Nenhum dispositivo encontrado", -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     }
 
     int y = client.top + kPad;
@@ -88,9 +123,7 @@ void Paint(HWND hwnd, HDC hdc) {
 
         // Name (with type glyph) on the first line, status below
         std::string label = std::string(TypeGlyph(d->type)) + " " + d->name;
-        int wideLen = MultiByteToWideChar(CP_UTF8, 0, label.c_str(), -1, nullptr, 0);
-        std::wstring wlabel(wideLen, L'\0');
-        MultiByteToWideChar(CP_UTF8, 0, label.c_str(), -1, wlabel.data(), wideLen);
+        std::wstring wlabel = Wide(label);
 
         SetTextColor(hdc, p.text);
         SelectObject(hdc, fontName);
@@ -99,7 +132,7 @@ void Paint(HWND hwnd, HDC hdc) {
 
         SetTextColor(hdc, p.muted);
         SelectObject(hdc, fontSmall);
-        std::wstring status = d->isConnected ? L"Conectado" : L"Desconectado";
+        std::wstring status = L"Conectado";
         RECT statusRect{client.left + kPad + 34, y + 22, client.right - 52, y + 36};
         DrawTextW(hdc, status.c_str(), -1, &statusRect, DT_LEFT | DT_SINGLELINE);
 
@@ -119,6 +152,46 @@ void Paint(HWND hwnd, HDC hdc) {
     DeleteObject(fontBig);
 }
 
+void ShowDeviceMenu(HWND hwnd, const DeviceInfo* d) {
+    if (!d) return;
+    g_menuId = d->id;
+
+    HMENU typeMenu = CreatePopupMenu();
+    for (DeviceType t : kTypes) {
+        std::wstring label = Wide(std::string(TypeLabel(t)));
+        AppendMenuW(typeMenu, MF_STRING | (d->type == t ? MF_CHECKED : 0), IdTypeBase + static_cast<UINT>(t), label.c_str());
+    }
+
+    HMENU menu = CreatePopupMenu();
+    AppendMenuW(menu, MF_STRING | (d->isTrayVisible ? MF_CHECKED : 0), IdToggleTray, L"Mostrar na barra");
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(typeMenu), L"Tipo do ícone");
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_STRING, IdPriorityUp, L"Aumentar prioridade");
+    AppendMenuW(menu, MF_STRING, IdPriorityDown, L"Diminuir prioridade");
+
+    POINT pt;
+    GetCursorPos(&pt);
+    SetForegroundWindow(hwnd);
+    TrackPopupMenu(menu, TPM_RIGHTBUTTON, pt.x, pt.y, 0, hwnd, nullptr);
+    PostMessageW(hwnd, WM_NULL, 0, 0);
+    DestroyMenu(menu);  // also destroys typeMenu, which it owns
+}
+
+void HandleDeviceCommand(UINT id) {
+    const DeviceInfo* d = g_app->monitor.Find(g_menuId);
+    if (!d) return;
+
+    if (id == IdToggleTray) {
+        g_app->monitor.SetTrayVisibility(g_menuId, !d->isTrayVisible);
+    } else if (id >= IdTypeBase && id < IdTypeBase + 16) {
+        g_app->monitor.SetType(g_menuId, static_cast<DeviceType>(id - IdTypeBase));
+    } else if (id == IdPriorityUp) {
+        g_app->monitor.SetPriority(g_menuId, d->priority + 1);
+    } else if (id == IdPriorityDown) {
+        g_app->monitor.SetPriority(g_menuId, d->priority - 1);
+    }
+}
+
 LRESULT CALLBACK FlyoutWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     switch (msg) {
         case WM_PAINT: {
@@ -130,6 +203,20 @@ LRESULT CALLBACK FlyoutWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam
         }
         case WM_ERASEBKGND:
             return 1;  // Paint draws the whole background
+        case WM_LBUTTONDBLCLK: {
+            const DeviceInfo* d = DeviceAt(RowAt(lParam));
+            if (d) {
+                std::string id = d->id;  // copy: the toggle may refresh the list
+                g_app->monitor.SetTrayVisibility(id, !d->isTrayVisible);
+            }
+            return 0;
+        }
+        case WM_RBUTTONUP:
+            ShowDeviceMenu(hwnd, DeviceAt(RowAt(lParam)));
+            return 0;
+        case WM_COMMAND:
+            HandleDeviceCommand(LOWORD(wParam));
+            return 0;
         case WM_MOUSEMOVE: {
             if (!g_tracking) {
                 TRACKMOUSEEVENT tme{sizeof(tme), TME_LEAVE, hwnd, 0};
@@ -168,6 +255,7 @@ Palette CurrentPalette() {
 void Flyout_Register(HINSTANCE instance) {
     WNDCLASSEXW wc{};
     wc.cbSize = sizeof(wc);
+    wc.style = CS_DBLCLKS;  // needed for WM_LBUTTONDBLCLK
     wc.lpfnWndProc = FlyoutWndProc;
     wc.hInstance = instance;
     wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
@@ -177,10 +265,14 @@ void Flyout_Register(HINSTANCE instance) {
 
 void Flyout_Show() {
     if (!g_flyout) {
-        g_flyout = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, kFlyoutClass, L"Batto",
-                                   WS_POPUP, 0, 0, kWidth, DesiredHeight(), nullptr, nullptr,
+        g_flyout = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_LAYERED, kFlyoutClass,
+                                   L"Batto", WS_POPUP, 0, 0, kWidth, DesiredHeight(), nullptr, nullptr,
                                    GetModuleHandleW(nullptr), nullptr);
         if (!g_flyout) return;
+        SetLayeredWindowAttributes(g_flyout, 0, kOpacity, LWA_ALPHA);  // slight see-through; text stays readable
+        // Windows 11 rounds the window corners itself; older systems ignore this and keep the RoundRect paint
+        DWM_WINDOW_CORNER_PREFERENCE corners = DWMWCP_ROUND;
+        DwmSetWindowAttribute(g_flyout, DWMWA_WINDOW_CORNER_PREFERENCE, &corners, sizeof(corners));
     }
 
     KillTimer(g_flyout, kTimerFlyoutHide);

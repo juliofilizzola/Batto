@@ -1,0 +1,2 @@
+// Executable icon (Explorer, Task Manager, installed apps list). Same file as the installer icon.
+1 ICON "batto.ico"
