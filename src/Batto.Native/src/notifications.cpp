@@ -45,13 +45,15 @@ void NotificationManager::CheckBatteryAlerts(const DeviceInfo& device) {
 void NotificationManager::NotifyConnectionChanged(const DeviceInfo& device, bool isConnected) {
     const auto now = Clock::now();
 
-    // Bounces within 8 seconds are ignored
+    // A reconnect within 8 seconds of the last announced change is not announced.
+    // A disconnect is always announced, so a short connection never hides a real drop.
     auto it = lastConnection_.find(device.id);
     if (it != lastConnection_.end()) {
         bool sameState = it->second.isConnected == isConnected;
         bool tooSoon = (now - it->second.lastTime) < std::chrono::seconds(8);
-        if (sameState || tooSoon) {
-            it->second = {isConnected, now};
+        if (sameState) return;
+        if (tooSoon && isConnected) {
+            it->second.isConnected = true;  // remember the state, keep the time of the last announcement
             return;
         }
     }
