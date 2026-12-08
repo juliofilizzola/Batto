@@ -47,6 +47,28 @@ std::wstring Truncate(const std::wstring& s, size_t max) {
     return s.size() < max ? s : s.substr(0, max - 3) + L"...";
 }
 
+// Hidden devices in the tray menu: index i gets command IdHiddenBase + i
+constexpr UINT IdHiddenBase = 3000;
+std::vector<std::string> g_hiddenIds;
+
+HMENU BuildHiddenMenu() {
+    g_hiddenIds.clear();
+    HMENU sub = CreatePopupMenu();
+    for (const DeviceInfo* d : g_app->monitor.OrderedDevices()) {
+        if (d->isTrayVisible) continue;
+        UINT id = IdHiddenBase + static_cast<UINT>(g_hiddenIds.size());
+        g_hiddenIds.push_back(d->id);
+
+        // Submenu per device, with one action: show it on the tray again
+        HMENU device = CreatePopupMenu();
+        AppendMenuW(device, MF_STRING, id, L"Mostrar dispositivo");
+        std::wstring name = Widen(d->name);
+        AppendMenuW(sub, MF_POPUP, reinterpret_cast<UINT_PTR>(device), name.c_str());
+    }
+    if (g_hiddenIds.empty()) AppendMenuW(sub, MF_STRING | MF_GRAYED, 0, L"Nenhum dispositivo oculto");
+    return sub;
+}
+
 LRESULT CALLBACK MessageWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     static UINT taskbarCreated = RegisterWindowMessageW(L"TaskbarCreated");
 
@@ -109,7 +131,14 @@ LRESULT CALLBACK MessageWndProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lPara
                     break;
                 }
                 case IDM_EXIT: DestroyWindow(hwnd); break;
-                default: break;
+                default: {
+                    UINT id = LOWORD(wParam);
+                    if (id >= IdHiddenBase && id - IdHiddenBase < g_hiddenIds.size()) {
+                        std::string devId = g_hiddenIds[id - IdHiddenBase];  // copy: the change may refresh the list
+                        g_app->monitor.SetTrayVisibility(devId, true);
+                    }
+                    break;
+                }
             }
             return 0;
 
@@ -230,6 +259,8 @@ void AppState::ShowContextMenu() {
     AppendMenuW(menu, MF_STRING, IDM_OPEN, L"Mostrar dispositivos");
     AppendMenuW(menu, MF_STRING, IDM_REFRESH, L"Atualizar Todos os Dispositivos");
     AppendMenuW(menu, MF_STRING | (IsAutostartEnabled() ? MF_CHECKED : 0), IDM_AUTOSTART, L"Iniciar com o Windows");
+    AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
+    AppendMenuW(menu, MF_POPUP, reinterpret_cast<UINT_PTR>(BuildHiddenMenu()), L"Dispositivos ocultos");
     AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
     AppendMenuW(menu, MF_STRING, IDM_EXIT, L"Sair do Batto");
 
