@@ -110,7 +110,14 @@ void LogCrash(const std::string& context, const std::string& detail) {
         char stamp[32];
         std::strftime(stamp, sizeof stamp, "%Y-%m-%d %H:%M:%S", &tm);
 
-        std::ofstream out(dir / "crash.log", std::ios::app);
+        // Keep one previous log, so crash.log cannot grow without limit
+        constexpr std::uintmax_t kMaxLogBytes = 256 * 1024;
+        fs::path log = dir / "crash.log";
+        std::error_code sizeEc;
+        const auto size = fs::file_size(log, sizeEc);
+        if (!sizeEc && size > kMaxLogBytes) fs::rename(log, dir / "crash.log.old", ec);
+
+        std::ofstream out(log, std::ios::app);
         out << "[" << stamp << "] " << context << "\n" << detail << "\n" << std::string(50, '-') << "\n";
     } catch (...) {
     }
