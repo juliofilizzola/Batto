@@ -2,6 +2,7 @@
 // Double-click a row toggles "Mostrar na barra"; right-click opens the menu with icon type and priority.
 #include <windows.h>
 #include <windowsx.h>
+#include <dwmapi.h>
 
 #include <algorithm>
 #include <string>
@@ -22,6 +23,7 @@ constexpr int kRowHeight = 42;
 constexpr int kPad = 6;
 constexpr int kEmptyHeight = 34;
 constexpr UINT_PTR kHideDelayMs = 400;
+constexpr BYTE kOpacity = 236;  // 0-255; about 92% opaque
 constexpr UINT IdToggleTray = 2001;
 constexpr UINT IdTypeBase = 2100;   // 2100 + DeviceType
 constexpr UINT IdPriorityUp = 2201;
@@ -55,9 +57,18 @@ std::wstring Wide(const std::string& s) {
     return w;
 }
 
-// Row order is the same as Paint: OrderedDevices() returns the same list each time
+// Only devices shown on the tray; hidden ones are listed in the tray menu
+std::vector<const DeviceInfo*> VisibleDevices() {
+    std::vector<const DeviceInfo*> list;
+    for (const DeviceInfo* d : g_app->monitor.OrderedDevices()) {
+        if (d->isTrayVisible) list.push_back(d);
+    }
+    return list;
+}
+
+// Row order is the same as Paint: VisibleDevices() returns the same list each time
 const DeviceInfo* DeviceAt(int row) {
-    auto list = g_app->monitor.OrderedDevices();
+    auto list = VisibleDevices();
     return row >= 0 && row < static_cast<int>(list.size()) ? list[row] : nullptr;
 }
 
@@ -67,7 +78,7 @@ int RowAt(LPARAM lParam) {
 }
 
 int DesiredHeight() {
-    int rows = static_cast<int>(g_app->monitor.OrderedDevices().size());
+    int rows = static_cast<int>(VisibleDevices().size());
     int height = rows == 0 ? kEmptyHeight + 2 * kPad : rows * kRowHeight + 2 * kPad;
     RECT work;
     SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
@@ -98,7 +109,7 @@ void Paint(HWND hwnd, HDC hdc) {
                             CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH, L"Segoe UI");
     HGDIOBJ oldFont = SelectObject(hdc, fontName);
 
-    auto devices = g_app->monitor.OrderedDevices();
+    auto devices = VisibleDevices();
     if (devices.empty()) {
         SetTextColor(hdc, p.muted);
         RECT r{client.left + kPad + 6, client.top + kPad, client.right - kPad, client.bottom - kPad};
@@ -255,10 +266,14 @@ void Flyout_Register(HINSTANCE instance) {
 
 void Flyout_Show() {
     if (!g_flyout) {
-        g_flyout = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE, kFlyoutClass, L"Batto",
-                                   WS_POPUP, 0, 0, kWidth, DesiredHeight(), nullptr, nullptr,
+        g_flyout = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE | WS_EX_LAYERED, kFlyoutClass,
+                                   L"Batto", WS_POPUP, 0, 0, kWidth, DesiredHeight(), nullptr, nullptr,
                                    GetModuleHandleW(nullptr), nullptr);
         if (!g_flyout) return;
+        SetLayeredWindowAttributes(g_flyout, 0, kOpacity, LWA_ALPHA);  // slight see-through; text stays readable
+        // Windows 11 rounds the window corners itself; older systems ignore this and keep the RoundRect paint
+        DWM_WINDOW_CORNER_PREFERENCE corners = DWMWCP_ROUND;
+        DwmSetWindowAttribute(g_flyout, DWMWA_WINDOW_CORNER_PREFERENCE, &corners, sizeof(corners));
     }
 
     KillTimer(g_flyout, kTimerFlyoutHide);
