@@ -188,26 +188,25 @@ std::optional<std::string> ReadDeviceName(HidHandle& hid, unsigned char deviceIn
     return name.substr(0, std::min<size_t>(name.size(), static_cast<size_t>(length)));
 }
 
-// Opens the receiver with the given PID. The interface that answered last time is tried first.
+// Opens the receiver with the given PID. The interface that answered last time is opened directly;
+// all HID devices are listed only when that path is gone.
 bool OpenReceiver(int pid, std::map<int, std::wstring>& workingPaths, HidHandle& out) {
-    auto candidates = ListCandidates();
-    std::stable_sort(candidates.begin(), candidates.end(), [&](const Candidate& a, const Candidate& b) {
-        auto known = [&](const Candidate& c) {
-            auto it = workingPaths.find(pid);
-            return it != workingPaths.end() && it->second == c.path;
-        };
-        return known(a) && !known(b);
-    });
+    if (auto known = workingPaths.find(pid); known != workingPaths.end()) {
+        HIDD_ATTRIBUTES attrs{};
+        HidHandle hid;
+        if (OpenHid(known->second, hid, attrs) && attrs.ProductID == pid) {
+            out = std::move(hid);
+            return true;
+        }
+    }
 
-    for (const auto& c : candidates) {
+    for (const auto& c : ListCandidates()) {
         if (c.pid != pid) continue;
         HIDD_ATTRIBUTES attrs{};
         HidHandle hid;
         if (!OpenHid(c.path, hid, attrs)) continue;
 
-        auto it = workingPaths.find(pid);
-        bool knownWorking = it != workingPaths.end() && it->second == c.path;
-        if (knownWorking || AnySlotAnswers(hid)) {
+        if (AnySlotAnswers(hid)) {
             workingPaths[pid] = c.path;  // remember the interface that answered
             out = std::move(hid);
             return true;
