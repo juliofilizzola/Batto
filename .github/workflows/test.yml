@@ -5,7 +5,7 @@ on:
       [main]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
@@ -34,3 +34,22 @@ jobs:
           
       - name: Test
         run: dotnet test Batto.slnx -c Release
+
+  test_native:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configure native build
+        run: cmake -S src/Batto.Native -B src/Batto.Native/build -G "NMake Makefiles" -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build native app
+        run: cmake --build src/Batto.Native/build
+
+      - name: Test native core
+        run: ctest --test-dir src/Batto.Native/build --output-on-failure
