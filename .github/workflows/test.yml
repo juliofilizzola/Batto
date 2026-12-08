@@ -34,3 +34,17 @@ jobs:
           
       - name: Test
         run: dotnet test Batto.slnx -c Release
+
+  test_native:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Configure native build
+        run: cmake -S src/Batto.Native -B src/Batto.Native/build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build native app
+        run: cmake --build src/Batto.Native/build --config Release
+
+      - name: Test native core
+        run: ctest --test-dir src/Batto.Native/build -C Release --output-on-failure
