@@ -127,6 +127,20 @@ void TestLogitechGraceKeepsConnected() {
     fs::remove(file);
 }
 
+// First sighting, then a quick disconnect and reconnect: the disconnect must show, the reconnect must not
+void TestQuickDisconnectIsAnnounced() {
+    AppSettings settings;
+    std::vector<NotificationPayload> sent;
+    NotificationManager nm(settings, [&](const NotificationPayload& p) { sent.push_back(p); });
+    DeviceInfo d;
+    d.id = "dev-quick";
+    d.name = "Mouse";
+    nm.NotifyConnectionChanged(d, true);
+    nm.NotifyConnectionChanged(d, false);
+    nm.NotifyConnectionChanged(d, true);
+    CHECK(sent.size() == 2);
+}
+
 }  // namespace
 
 void RunMonitorTests() {
@@ -136,4 +150,5 @@ void RunMonitorTests() {
     TestLowBatteryAlertOncePerEpisode();
     TestMonitorTrayViewAndPriority();
     TestLogitechGraceKeepsConnected();
+    TestQuickDisconnectIsAnnounced();
 }
