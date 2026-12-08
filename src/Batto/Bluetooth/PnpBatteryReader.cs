@@ -9,6 +9,9 @@ public class PnpBatteryReader
     public const string PnpIsConnectedKey = "{83DA6326-97A6-4088-9453-A1923F573B29} 15";
     public const string AepIsConnectedKey = "System.Devices.Aep.IsConnected";
 
+    // Only the Bluetooth nodes (BTHENUM and BTHLE) are read; enumerating every PnP device cost ~10x more.
+    private const string BluetoothNodesSelector = "System.Devices.DeviceInstanceId:~<\"BTH\"";
+
     public static readonly string[] RequiredProperties = new[]
     {
         PnpBatteryLevelKey,
@@ -88,9 +91,10 @@ public class PnpBatteryReader
         return null;
     }
 
-    private static readonly Regex ClassicDeviceIdAddress = new(@"Bluetooth#Bluetooth[0-9a-fA-F:]{17}-([0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5})$", RegexOptions.Compiled);
-    private static readonly Regex ServiceNodeAddress = new(@"(?:&0&|dev_)([0-9A-Fa-f]{12})(?=[_\\]|$)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-    private static readonly Regex LeDeviceIdAddress = new(@"BluetoothLE#BluetoothLE[0-9a-fA-F:]{17}-([0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5})$", RegexOptions.Compiled);
+    // Interpreted, not Compiled: these run a few times per refresh, and Compiled emits IL that stays in memory.
+    private static readonly Regex ClassicDeviceIdAddress = new(@"Bluetooth#Bluetooth[0-9a-fA-F:]{17}-([0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5})$");
+    private static readonly Regex ServiceNodeAddress = new(@"(?:&0&|dev_)([0-9A-Fa-f]{12})(?=[_\\]|$)", RegexOptions.IgnoreCase);
+    private static readonly Regex LeDeviceIdAddress = new(@"BluetoothLE#BluetoothLE[0-9a-fA-F:]{17}-([0-9a-fA-F]{2}(?::[0-9a-fA-F]{2}){5})$");
 
     /// <summary>
     /// Returns the 12-digit upper-case address (e.g. C433960BEFD0) for a classic Bluetooth device id,
@@ -119,7 +123,7 @@ public class PnpBatteryReader
     {
         try
         {
-            var nodes = await DeviceInformation.FindAllAsync(string.Empty, RequiredProperties, DeviceInformationKind.Device);
+            var nodes = await DeviceInformation.FindAllAsync(BluetoothNodesSelector, RequiredProperties, DeviceInformationKind.Device);
             foreach (var node in nodes)
             {
                 if (!node.Id.StartsWith(@"BTHENUM\", StringComparison.OrdinalIgnoreCase) &&
