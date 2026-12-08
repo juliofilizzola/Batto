@@ -280,7 +280,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, LPWSTR, int) {
     RegisterClassExW(&wc);
     Flyout_Register(instance);
 
-    AppState app(instance);
+    // Never freed on purpose: detached refresh threads still use it when the window loop ends
+    AppState& app = *new AppState(instance);
     g_app = &app;
 
     app.hwnd = CreateWindowExW(0, kMsgClass, L"Batto", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, instance, nullptr);
