@@ -1,6 +1,6 @@
 # Batto — Bluetooth Battery Tray ⚡
 
-> Monitor nativo de bateria para dispositivos Bluetooth na bandeja do sistema: Windows 10/11 (WPF) e Linux (Avalonia).
+> Monitor nativo de bateria para dispositivos Bluetooth na bandeja do sistema: Windows 10/11 (C++ Win32) e Linux (Avalonia).
 
 [![Release](https://img.shields.io/github/v/release/juliofilizzola/Batto?color=22C55E)](https://github.com/juliofilizzola/Batto/releases/latest)
 ![Windows](https://img.shields.io/badge/Windows-11%20%7C%2010-0078D4?logo=windows)
@@ -52,7 +52,7 @@ Os instaladores e pacotes ficam na página de [**Releases**](https://github.com/
   - 🔴 **0% a 19%**: Bateria Crítica (`#EF4444`)
 - **Notificações Inteligentes**: Alertas nativos ao atingir 20% e 10%, e ao conectar/desconectar, com mecanismo de debouncing contra spam.
 - **Resiliência ao Explorer**: Monitora a mensagem `TaskbarCreated` e restaura automaticamente todos os ícones da bandeja caso o `explorer.exe` seja reiniciado ou trave.
-- **Interface Moderna**: UI minimalista com cantos arredondados e controle individual de visibilidade e prioridade de cada dispositivo (WPF no Windows, Avalonia no Linux).
+- **Interface Moderna**: UI minimalista com cantos arredondados e controle individual de visibilidade e prioridade de cada dispositivo (Win32 no Windows, Avalonia no Linux).
 - **Tema e Transparência**: tema claro, escuro ou seguindo o sistema, e janela transparente com nível ajustável (0 a 100%). O mesmo fluxo e as mesmas chaves de configuração nas duas plataformas. Ao ligar ou desligar a transparência, a janela é recriada mantendo posição, tamanho e aba.
 - **Execução Leve em Segundo Plano**: Inicia minimizado, consome quase zero de CPU e memória, e conta com menu de contexto completo em cada ícone.
 
@@ -71,17 +71,7 @@ src/Batto.Core/          # Núcleo multiplataforma (net10.0, sem WPF nem WinRT)
 ├── Platform/            # IUiDispatcher (despacho para a thread da UI)
 └── CrashLogger.cs
 
-src/Batto/               # App Windows (WPF) — implementa as interfaces da Core
-├── Bluetooth/           # WinRT: BluetoothManager, WindowsBatteryReader, GATT e PnP
-├── Storage/             # WindowsAutostart (chave Run do registro)
-├── Platform/            # WpfUiDispatcher
-├── Native/              # P/Invoke Win32 (Shell_NotifyIcon, HICON, TaskbarCreated)
-├── Theming/             # ThemeManager: tema claro/escuro e transparência
-├── Tray/                # Gerenciador da System Tray e renderizador GDI+
-├── ViewModels/          # ViewModel com MVVM e comandos
-├── MainWindow.xaml      # Interface WPF moderna estilo Windows 11
-├── App.xaml             # Composição das dependências, ciclo de vida e instância única
-└── app.manifest         # Manifesto DPI PerMonitorV2
+src/Batto.Native/        # App Windows (C++ Win32, WinRT para Bluetooth) — tray, flyout e janela
 
 src/Batto.Linux/         # App Linux (Avalonia) — implementa as mesmas interfaces da Core
 ├── Bluez/               # BlueZ via D-Bus
@@ -90,7 +80,7 @@ src/Batto.Linux/         # App Linux (Avalonia) — implementa as mesmas interfa
 ├── Theming/             # ThemePalette e ThemeManager (paridade com o Windows)
 └── UI/                  # MainWindow e MainViewModel
 
-tests/                   # Batto.Tests (Core e Windows) e Batto.Linux.Tests (xunit)
+tests/                   # Batto.Tests (Core) e Batto.Linux.Tests (xunit)
 packaging/linux/         # PKGBUILD, atalho .desktop e regra udev
 scripts/                 # install/uninstall do Windows e scripts/linux
 docs/                    # Capturas de tela e guia do port Linux (linux-port.md)
@@ -115,15 +105,15 @@ dotnet test
 # No Linux, rode apenas os testes do port Linux
 dotnet test tests/Batto.Linux.Tests
 
-# Executar o aplicativo
-dotnet run --project src/Batto/Batto.csproj
 ```
 
-### Publicação Independente (Self-Contained Single-File)
+### Compilação do App Windows (C++)
 ```powershell
-dotnet publish src/Batto/Batto.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+cmake -S src/Batto.Native -B src/Batto.Native/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build src/Batto.Native/build
+ctest --test-dir src/Batto.Native/build --output-on-failure
 ```
-O executável independente `publish\Batto.exe` é gerado pronto para rodar sem exigir a instalação de qualquer runtime na máquina cliente.
+O executável `src\Batto.Native\build\Batto.exe` não precisa de runtime instalado. O instalador `Batto_Setup_*.exe` é gerado pelo workflow de release, com Inno Setup, a partir desse executável.
 
 ---
 
