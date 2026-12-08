@@ -139,6 +139,19 @@ std::optional<std::string> AddressAfterPrefix(const std::string& id, const std::
 
 std::string Utf8(const winrt::hstring& s) { return winrt::to_string(s); }
 
+using Deadline = std::chrono::steady_clock::time_point;
+
+// Waits for a WinRT async call until the deadline. A call that is late is cancelled and gives nullopt.
+template <typename TOp>
+auto AwaitUntil(const TOp& op, Deadline deadline) -> std::optional<decltype(op.GetResults())> {
+    auto left = std::chrono::duration_cast<std::chrono::milliseconds>(deadline - std::chrono::steady_clock::now());
+    if (left.count() <= 0 || op.wait_for(left) != Foundation::AsyncStatus::Completed) {
+        op.Cancel();
+        return std::nullopt;
+    }
+    return op.GetResults();
+}
+
 }  // namespace
 
 struct BluetoothSource::Impl {
@@ -163,8 +176,8 @@ struct BluetoothSource::Impl {
     void OnAdded(const Enum::DeviceInformation& info);
     void OnUpdated(const Enum::DeviceInformationUpdate& update);
     void OnRemoved(const Enum::DeviceInformationUpdate& update);
-    std::optional<int> ReadGatt(const std::string& id);
-    void SubscribeIfNeeded(const std::string& id, const Gatt::GattCharacteristic& characteristic);
+    std::optional<int> ReadGatt(const std::string& id, Deadline deadline);
+    void SubscribeIfNeeded(const std::string& id, const Gatt::GattCharacteristic& characteristic, Deadline deadline);
 };
 
 BluetoothSource::BluetoothSource(Post post) : post_(std::move(post)), impl_(std::make_unique<Impl>(*this)) {}
@@ -261,15 +274,16 @@ void BluetoothSource::Impl::OnRemoved(const Enum::DeviceInformationUpdate& updat
     });
 }
 
-std::optional<BatteryReading> BluetoothSource::ReadBattery(const std::string& id, [[maybe_unused]] std::chrono::milliseconds timeout) {
+std::optional<BatteryReading> BluetoothSource::ReadBattery(const std::string& id, std::chrono::milliseconds timeout) {
     winrt::init_apartment(winrt::apartment_type::multi_threaded);
     const winrt::hstring wid = winrt::to_hstring(id);
+    const Deadline deadline = std::chrono::steady_clock::now() + timeout;
 
     // 1. PnP battery property of the device
     try {
-        auto info = Enum::DeviceInformation::CreateFromIdAsync(wid, RequiredPropertiesView()).get();
-        if (info) {
-            if (auto level = ExtractBatteryLevel(info.Properties())) return BatteryReading{*level, "Windows PnP"};
+        auto info = AwaitUntil(Enum::DeviceInformation::CreateFromIdAsync(wid, RequiredPropertiesView()), deadline);
+        if (info && *info) {
+            if (auto level = ExtractBatteryLevel(info->Properties())) return BatteryReading{*level, "Windows PnP"};
         }
     } catch (...) {
     }
@@ -279,9 +293,9 @@ std::optional<BatteryReading> BluetoothSource::ReadBattery(const std::string& id
     if (!address) address = ExtractLeAddress(id);
     if (address) {
         try {
-            auto nodes = Enum::DeviceInformation::FindAllAsync(kBluetoothNodesSelector, RequiredPropertiesView(),
-                                                              Enum::DeviceInformationKind::Device).get();
-            for (const auto& node : nodes) {
+            auto nodes = AwaitUntil(Enum::DeviceInformation::FindAllAsync(kBluetoothNodesSelector, RequiredPropertiesView(),
+                                                                         Enum::DeviceInformationKind::Device), deadline);
+            if (nodes) for (const auto& node : *nodes) {
                 std::string nodeId = Utf8(node.Id());
                 if (nodeId.rfind("BTHENUM\\", 0) != 0 && nodeId.rfind("BTHLE\\", 0) != 0) continue;
                 auto nodeAddress = ExtractServiceNodeAddress(nodeId);
@@ -295,11 +309,11 @@ std::optional<BatteryReading> BluetoothSource::ReadBattery(const std::string& id
     }
 
     // 3. GATT Battery Service
-    if (auto level = impl_->ReadGatt(id)) return BatteryReading{*level, "GATT (0x180F)"};
+    if (auto level = impl_->ReadGatt(id, deadline)) return BatteryReading{*level, "GATT (0x180F)"};
     return std::nullopt;
 }
 
-std::optional<int> BluetoothSource::Impl::ReadGatt(const std::string& id) {
+std::optional<int> BluetoothSource::Impl::ReadGatt(const std::string& id, Deadline deadline) {
     static const winrt::guid kBatteryService{0x0000180F, 0x0000, 0x1000, {0x80, 0x00, 0x00, 0x80, 0x5F, 0x9B, 0x34, 0xFB}};
     static const winrt::guid kBatteryLevel{0x00002A19, 0x0000, 0x1000, {0x80, 0x00, 0x00, 0x80, 0x5F, 0x9B, 0x34, 0xFB}};
 
@@ -315,25 +329,28 @@ std::optional<int> BluetoothSource::Impl::ReadGatt(const std::string& id) {
         }
         if (!device) {
             self.Forget(id);  // release a stale connection before opening a new one
-            device = Ble::BluetoothLEDevice::FromIdAsync(winrt::to_hstring(id)).get();
-            if (!device) return std::nullopt;
+            auto found = AwaitUntil(Ble::BluetoothLEDevice::FromIdAsync(winrt::to_hstring(id)), deadline);
+            if (!found || !*found) return std::nullopt;
+            device = *found;
             std::lock_guard lock(mutex);
             gatt[id].device = device;
         }
 
-        auto services = device.GetGattServicesForUuidAsync(kBatteryService, Ble::BluetoothCacheMode::Uncached).get();
-        if (services.Status() != Gatt::GattCommunicationStatus::Success || services.Services().Size() == 0) return std::nullopt;
+        auto services = AwaitUntil(device.GetGattServicesForUuidAsync(kBatteryService, Ble::BluetoothCacheMode::Uncached), deadline);
+        if (!services || services->Status() != Gatt::GattCommunicationStatus::Success || services->Services().Size() == 0) {
+            return std::nullopt;
+        }
 
-        for (const auto& service : services.Services()) {
-            auto chars = service.GetCharacteristicsForUuidAsync(kBatteryLevel, Ble::BluetoothCacheMode::Uncached).get();
-            if (chars.Status() != Gatt::GattCommunicationStatus::Success || chars.Characteristics().Size() == 0) continue;
+        for (const auto& service : services->Services()) {
+            auto chars = AwaitUntil(service.GetCharacteristicsForUuidAsync(kBatteryLevel, Ble::BluetoothCacheMode::Uncached), deadline);
+            if (!chars || chars->Status() != Gatt::GattCommunicationStatus::Success || chars->Characteristics().Size() == 0) continue;
 
-            auto characteristic = chars.Characteristics().GetAt(0);
-            SubscribeIfNeeded(id, characteristic);
+            auto characteristic = chars->Characteristics().GetAt(0);
+            SubscribeIfNeeded(id, characteristic, deadline);
 
-            auto read = characteristic.ReadValueAsync(Ble::BluetoothCacheMode::Uncached).get();
-            if (read.Status() == Gatt::GattCommunicationStatus::Success) {
-                auto reader = Streams::DataReader::FromBuffer(read.Value());
+            auto read = AwaitUntil(characteristic.ReadValueAsync(Ble::BluetoothCacheMode::Uncached), deadline);
+            if (read && read->Status() == Gatt::GattCommunicationStatus::Success) {
+                auto reader = Streams::DataReader::FromBuffer(read->Value());
                 return std::clamp(static_cast<int>(reader.ReadByte()), 0, 100);
             }
         }
@@ -343,7 +360,7 @@ std::optional<int> BluetoothSource::Impl::ReadGatt(const std::string& id) {
     return std::nullopt;
 }
 
-void BluetoothSource::Impl::SubscribeIfNeeded(const std::string& id, const Gatt::GattCharacteristic& characteristic) {
+void BluetoothSource::Impl::SubscribeIfNeeded(const std::string& id, const Gatt::GattCharacteristic& characteristic, Deadline deadline) {
     {
         std::lock_guard lock(mutex);
         if (gatt[id].subscribed) return;
@@ -355,9 +372,9 @@ void BluetoothSource::Impl::SubscribeIfNeeded(const std::string& id, const Gatt:
     if (!canNotify) return;
 
     try {
-        auto status = characteristic.WriteClientCharacteristicConfigurationDescriptorAsync(
-            Gatt::GattClientCharacteristicConfigurationDescriptorValue::Notify).get();
-        if (status != Gatt::GattCommunicationStatus::Success) return;
+        auto status = AwaitUntil(characteristic.WriteClientCharacteristicConfigurationDescriptorAsync(
+            Gatt::GattClientCharacteristicConfigurationDescriptorValue::Notify), deadline);
+        if (!status || *status != Gatt::GattCommunicationStatus::Success) return;
 
         characteristic.ValueChanged([this, id](const Gatt::GattCharacteristic&, const Gatt::GattValueChangedEventArgs& args) {
             auto reader = Streams::DataReader::FromBuffer(args.CharacteristicValue());
