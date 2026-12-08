@@ -141,6 +141,57 @@ void TestQuickDisconnectIsAnnounced() {
     CHECK(sent.size() == 2);
 }
 
+// The flyout and the tray menu's hidden list both come from the tray visibility flag
+void TestHiddenDeviceStaysHiddenAfterReload() {
+    fs::path file = TempFile("hidden.json");
+    {
+        SettingsStore store(file.string());
+        NotificationManager nm(store.Settings(), nullptr);
+        DeviceMonitor monitor(store, nm);
+        monitor.OnDiscovered({.id = "a", .name = "Alpha", .isConnected = true});
+        monitor.OnDiscovered({.id = "b", .name = "Beta", .isConnected = false});
+        monitor.SetTrayVisibility("a", false);
+        monitor.SetTrayVisibility("b", false);
+
+        CHECK(monitor.DevicesForTray().empty());
+    }
+    {
+        // A new run reads the saved preference when the device is seen again
+        SettingsStore store(file.string());
+        NotificationManager nm(store.Settings(), nullptr);
+        DeviceMonitor monitor(store, nm);
+        monitor.OnDiscovered({.id = "a", .name = "Alpha", .isConnected = true});
+        CHECK(!monitor.Find("a")->isTrayVisible);
+        CHECK(monitor.DevicesForTray().empty());
+    }
+    fs::remove(file);
+}
+
+// Showing a hidden device again puts it back on the tray; a hidden disconnected device still lists as hidden
+void TestShowAgainReturnsToTray() {
+    fs::path file = TempFile("show.json");
+    SettingsStore store(file.string());
+    NotificationManager nm(store.Settings(), nullptr);
+    DeviceMonitor monitor(store, nm);
+    monitor.OnDiscovered({.id = "a", .name = "Alpha", .isConnected = true});
+    monitor.OnDiscovered({.id = "c", .name = "Gamma", .isConnected = false});
+
+    monitor.SetTrayVisibility("a", false);
+    monitor.SetTrayVisibility("c", false);
+    CHECK(monitor.DevicesForTray().empty());
+
+    int hidden = 0;
+    for (const DeviceInfo* d : monitor.OrderedDevices()) {
+        if (!d->isTrayVisible) ++hidden;
+    }
+    CHECK(hidden == 2);
+
+    monitor.SetTrayVisibility("a", true);
+    auto tray = monitor.DevicesForTray();
+    CHECK(tray.size() == 1 && tray[0]->id == "a");
+    fs::remove(file);
+}
+
 }  // namespace
 
 void RunMonitorTests() {
@@ -151,4 +202,6 @@ void RunMonitorTests() {
     TestMonitorTrayViewAndPriority();
     TestLogitechGraceKeepsConnected();
     TestQuickDisconnectIsAnnounced();
+    TestHiddenDeviceStaysHiddenAfterReload();
+    TestShowAgainReturnsToTray();
 }
