@@ -69,6 +69,12 @@ void NotificationManager::NotifyConnectionChanged(const DeviceInfo& device, bool
     }
 }
 
+void NotificationManager::Forget(const std::string& id) {
+    alertedLow_.erase(id);
+    alertedCritical_.erase(id);
+    lastConnection_.erase(id);
+}
+
 void NotificationManager::Send(NotificationPayload payload) {
     if (sink_) sink_(payload);
 }

@@ -23,6 +23,8 @@ public:
 
     void CheckBatteryAlerts(const DeviceInfo& device);
     void NotifyConnectionChanged(const DeviceInfo& device, bool isConnected);
+    // Drops the state kept for a device that was removed, so the maps do not grow forever
+    void Forget(const std::string& id);
 
 private:
     struct ConnectionState {
