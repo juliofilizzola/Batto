@@ -53,6 +53,7 @@ void TestSettingsRoundTrip() {
     SettingsStore again(file.string());
     CHECK(again.Settings().refreshIntervalSeconds == 120);
     CHECK(again.Settings().devicePreferences.at("dev-1").priority == 5);
+    CHECK(!fs::exists(file.string() + ".tmp"));  // the temp file is renamed, not left behind
     fs::remove(file);
 }
 
