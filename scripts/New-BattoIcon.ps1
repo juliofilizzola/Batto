@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-    Generates the static Batto application icon (src/Batto/Assets/batto.ico).
+    Generates the static Batto application icon (distribution/batto.ico).
     The design is the segmented ring used in the tray, drawn with three sample levels.
 #>
 param(
-    [string]$OutPath = (Join-Path $PSScriptRoot '..\src\Batto\Assets\batto.ico')
+    [string]$OutPath = (Join-Path $PSScriptRoot '..\distribution\batto.ico')
 )
 
 Add-Type -AssemblyName System.Drawing

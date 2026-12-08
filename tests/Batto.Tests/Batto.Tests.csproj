@@ -15,7 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Batto\Batto.csproj" />
+    <ProjectReference Include="..\..\src\Batto.Core\Batto.Core.csproj" />
   </ItemGroup>
 
   <ItemGroup>
