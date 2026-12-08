@@ -1,0 +1,53 @@
+#pragma once
+#include <map>
+#include <optional>
+#include <string>
+#include <string_view>
+
+#include "batto/battery.h"
+
+namespace batto {
+
+// Per-device choices. Field names match the C# settings.json so existing files keep working.
+struct DevicePreference {
+    bool isVisibleInTray = true;
+    int priority = 0;
+    std::optional<std::string> customDisplayName;
+    std::optional<DeviceType> typeOverride;
+};
+
+struct AppSettings {
+    int refreshIntervalSeconds = 60;
+    bool startWithWindows = false;
+    bool startMinimized = true;
+    bool notifyLowBattery = true;
+    bool notifyCriticalBattery = true;
+    bool notifyConnected = true;
+    bool notifyDisconnected = true;
+    int maxTrayIcons = 6;
+    bool promoteTrayIcons = true;
+    std::string theme = "System";
+    bool useWindowsTransparency = false;
+    int surfaceTransparency = 30;
+    std::map<std::string, DevicePreference> devicePreferences;  // keyed by device id, case-insensitive
+};
+
+// Loads and saves settings.json. Missing or broken files fall back to defaults.
+class SettingsStore {
+public:
+    explicit SettingsStore(std::string filePath);
+
+    const AppSettings& Settings() const { return settings_; }
+    AppSettings& Mutable() { return settings_; }
+
+    void Load();
+    bool Save() const;
+
+    static std::string DefaultPath();  // %APPDATA%\Batto\settings.json
+
+private:
+    std::string path_;
+    AppSettings settings_;
+};
+
+}  // namespace batto

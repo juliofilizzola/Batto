@@ -10,3 +10,4 @@ installer_output/
 
 # Test runners
 TestResults/
+src/Batto.Native/build/

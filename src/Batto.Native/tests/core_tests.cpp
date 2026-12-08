@@ -1,0 +1,77 @@
+#include <array>
+#include <chrono>
+
+#include "batto/battery.h"
+#include "batto/device_classifier.h"
+#include "batto/hidpp.h"
+#include "batto/presence.h"
+#include "check.h"
+
+using namespace batto;
+
+namespace {
+
+void TestBatteryBands() {
+    CHECK(GetFaixa(std::nullopt) == BatteryFaixa::Unknown);
+    CHECK(GetFaixa(-1) == BatteryFaixa::Unknown);
+    CHECK(GetFaixa(0) == BatteryFaixa::Critical);
+    CHECK(GetFaixa(19) == BatteryFaixa::Critical);
+    CHECK(GetFaixa(20) == BatteryFaixa::Low);
+    CHECK(GetFaixa(39) == BatteryFaixa::Low);
+    CHECK(GetFaixa(40) == BatteryFaixa::Medium);
+    CHECK(GetFaixa(79) == BatteryFaixa::Medium);
+    CHECK(GetFaixa(80) == BatteryFaixa::High);
+    CHECK(GetFaixa(100) == BatteryFaixa::High);
+}
+
+void TestClassifier() {
+    CHECK(ClassifyDeviceType("Sony WH-1000XM4") == DeviceType::Headphones);
+    CHECK(ClassifyDeviceType("JBL Flip 5") == DeviceType::Speaker);
+    CHECK(ClassifyDeviceType("Logitech MX Master 3") == DeviceType::Mouse);
+    CHECK(ClassifyDeviceType("Logitech K380") == DeviceType::Keyboard);
+    CHECK(ClassifyDeviceType("Xbox Wireless Controller") == DeviceType::Gamepad);
+    CHECK(ClassifyDeviceType("Surface Pen") == DeviceType::Pen);
+    CHECK(ClassifyDeviceType("MOUSE G502") == DeviceType::Mouse);  // ASCII case-insensitive
+    CHECK(ClassifyDeviceType("Dispositivo qualquer") == DeviceType::Generic);
+}
+
+void TestHidppRequestAndReplies() {
+    const std::array<uint8_t, 2> params{0xAB, 0xCD};
+    auto req = hidpp::BuildRequest(0x02, 0x05, 0x01, params);
+    CHECK(req[0] == 0x11 && req[1] == 0x02 && req[2] == 0x05);
+    CHECK(req[3] == 0x11);  // function 1 in the high nibble, software id 1 in the low nibble
+    CHECK(req[4] == 0xAB && req[5] == 0xCD && req[6] == 0x00);
+
+    std::array<uint8_t, 20> reply{};
+    reply[0] = 0x11; reply[1] = 0x02; reply[2] = 0x05; reply[3] = 0x11; reply[4] = 75;
+    CHECK(hidpp::IsReplyFor(reply, 0x02, 0x05, 0x01));
+    CHECK(!hidpp::IsReplyFor(reply, 0x03, 0x05, 0x01));
+    CHECK(hidpp::ParseBatteryPercent(reply) == 75);
+
+    reply[4] = 101;
+    CHECK(!hidpp::ParseBatteryPercent(reply).has_value());
+
+    std::array<uint8_t, 20> error{};
+    error[0] = 0x11; error[1] = 0x02; error[2] = 0xFF; error[3] = 0x05; error[4] = 0x11;
+    CHECK(hidpp::IsError(error));
+    CHECK(!hidpp::ParseBatteryPercent(error).has_value());
+    CHECK(!hidpp::ParseFeatureIndex(error).has_value());
+}
+
+void TestPresenceGrace() {
+    using clock = std::chrono::system_clock;
+    auto now = clock::now();
+    CHECK(IsConsideredConnected(true, std::nullopt, now));
+    CHECK(IsConsideredConnected(false, now - std::chrono::minutes(4), now));
+    CHECK(!IsConsideredConnected(false, now - std::chrono::minutes(6), now));
+    CHECK(!IsConsideredConnected(false, std::nullopt, now));
+}
+
+}  // namespace
+
+void RunCoreTests() {
+    TestBatteryBands();
+    TestClassifier();
+    TestHidppRequestAndReplies();
+    TestPresenceGrace();
+}

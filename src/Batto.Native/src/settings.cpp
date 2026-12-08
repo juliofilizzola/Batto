@@ -1,0 +1,122 @@
+#include "batto/settings.h"
+
+#include <cctype>
+#include <cstdlib>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
+#include "batto/json.h"
+
+namespace batto {
+namespace fs = std::filesystem;
+namespace {
+
+// PascalCase keys, as System.Text.Json writes them for the C# class.
+void Read(const json::Value& root, std::string_view key, bool& out) {
+    if (auto* v = root.Find(key); v && v->IsBool()) out = std::get<bool>(v->data);
+}
+void Read(const json::Value& root, std::string_view key, int& out) {
+    if (auto* v = root.Find(key); v && v->IsNumber()) out = static_cast<int>(std::get<double>(v->data));
+}
+void Read(const json::Value& root, std::string_view key, std::string& out) {
+    if (auto* v = root.Find(key); v && v->IsString()) out = std::get<std::string>(v->data);
+}
+
+DeviceType ToDeviceType(double n) {
+    int i = static_cast<int>(n);
+    return (i >= 0 && i <= static_cast<int>(DeviceType::Pen)) ? static_cast<DeviceType>(i) : DeviceType::Generic;
+}
+
+json::Value Num(double d) { return json::Value{d}; }
+json::Value Bool(bool b) { return json::Value{b}; }
+json::Value Str(const std::string& s) { return json::Value{s}; }
+
+}  // namespace
+
+SettingsStore::SettingsStore(std::string filePath) : path_(std::move(filePath)) {
+    Load();
+}
+
+std::string SettingsStore::DefaultPath() {
+    char* appData = nullptr;
+    size_t len = 0;
+    fs::path base = (_dupenv_s(&appData, &len, "APPDATA") == 0 && appData) ? fs::path(appData) : fs::path(".");
+    std::free(appData);
+    return (base / "Batto" / "settings.json").string();
+}
+
+void SettingsStore::Load() {
+    settings_ = AppSettings{};
+    std::ifstream in(path_, std::ios::binary);
+    if (!in) return;
+    std::stringstream buffer;
+    buffer << in.rdbuf();
+
+    auto root = json::Parse(buffer.str());
+    if (!root || !root->IsObject()) return;
+
+    AppSettings& s = settings_;
+    Read(*root, "RefreshIntervalSeconds", s.refreshIntervalSeconds);
+    Read(*root, "StartWithWindows", s.startWithWindows);
+    Read(*root, "StartMinimized", s.startMinimized);
+    Read(*root, "NotifyLowBattery", s.notifyLowBattery);
+    Read(*root, "NotifyCriticalBattery", s.notifyCriticalBattery);
+    Read(*root, "NotifyConnected", s.notifyConnected);
+    Read(*root, "NotifyDisconnected", s.notifyDisconnected);
+    Read(*root, "MaxTrayIcons", s.maxTrayIcons);
+    Read(*root, "PromoteTrayIcons", s.promoteTrayIcons);
+    Read(*root, "Theme", s.theme);
+    Read(*root, "UseWindowsTransparency", s.useWindowsTransparency);
+    Read(*root, "SurfaceTransparency", s.surfaceTransparency);
+
+    if (auto* prefs = root->Find("DevicePreferences"); prefs && prefs->IsObject()) {
+        for (const auto& [id, value] : std::get<json::Object>(prefs->data)) {
+            if (!value.IsObject()) continue;
+            DevicePreference p;
+            if (auto* v = value.Find("IsVisibleInTray"); v && v->IsBool()) p.isVisibleInTray = std::get<bool>(v->data);
+            if (auto* v = value.Find("Priority"); v && v->IsNumber()) p.priority = static_cast<int>(std::get<double>(v->data));
+            if (auto* v = value.Find("CustomDisplayName"); v && v->IsString()) p.customDisplayName = std::get<std::string>(v->data);
+            if (auto* v = value.Find("TypeOverride"); v && v->IsNumber()) p.typeOverride = ToDeviceType(std::get<double>(v->data));
+            s.devicePreferences[id] = p;
+        }
+    }
+}
+
+bool SettingsStore::Save() const {
+    json::Object prefs;
+    for (const auto& [id, p] : settings_.devicePreferences) {
+        json::Object o;
+        o.emplace_back("IsVisibleInTray", Bool(p.isVisibleInTray));
+        o.emplace_back("Priority", Num(p.priority));
+        o.emplace_back("CustomDisplayName", p.customDisplayName ? Str(*p.customDisplayName) : json::Value{nullptr});
+        o.emplace_back("TypeOverride", p.typeOverride ? Num(static_cast<int>(*p.typeOverride)) : json::Value{nullptr});
+        prefs.emplace_back(id, json::Value{o});
+    }
+
+    const AppSettings& s = settings_;
+    json::Object root;
+    root.emplace_back("RefreshIntervalSeconds", Num(s.refreshIntervalSeconds));
+    root.emplace_back("StartWithWindows", Bool(s.startWithWindows));
+    root.emplace_back("StartMinimized", Bool(s.startMinimized));
+    root.emplace_back("NotifyLowBattery", Bool(s.notifyLowBattery));
+    root.emplace_back("NotifyCriticalBattery", Bool(s.notifyCriticalBattery));
+    root.emplace_back("NotifyConnected", Bool(s.notifyConnected));
+    root.emplace_back("NotifyDisconnected", Bool(s.notifyDisconnected));
+    root.emplace_back("MaxTrayIcons", Num(s.maxTrayIcons));
+    root.emplace_back("PromoteTrayIcons", Bool(s.promoteTrayIcons));
+    root.emplace_back("Theme", Str(s.theme));
+    root.emplace_back("UseWindowsTransparency", Bool(s.useWindowsTransparency));
+    root.emplace_back("SurfaceTransparency", Num(s.surfaceTransparency));
+    root.emplace_back("DevicePreferences", json::Value{prefs});
+
+    std::error_code ec;
+    fs::create_directories(fs::path(path_).parent_path(), ec);
+    std::ofstream out(path_, std::ios::binary | std::ios::trunc);
+    if (!out) return false;
+    out << json::Serialize(json::Value{root});
+    return static_cast<bool>(out);
+}
+
+}  // namespace batto
