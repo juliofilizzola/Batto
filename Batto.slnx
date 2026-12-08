@@ -1,7 +1,6 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Batto.Core/Batto.Core.csproj" />
-    <Project Path="src/Batto/Batto.csproj" />
     <Project Path="src/Batto.Linux/Batto.Linux.csproj" />
   </Folder>
   <Folder Name="/tests/">
