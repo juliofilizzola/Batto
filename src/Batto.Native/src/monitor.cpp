@@ -43,6 +43,7 @@ void DeviceMonitor::OnRemoved(const std::string& id) {
     DeviceInfo removed = it->second;
     devices_.erase(it);
     notifications_.NotifyConnectionChanged(removed, false);
+    notifications_.Forget(id);
     Changed();
 }
 
