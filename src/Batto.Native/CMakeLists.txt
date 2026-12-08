@@ -4,6 +4,9 @@ project(BattoNative CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Static CRT: the exe runs on a clean Windows without the VC++ redistributable.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 # Pure logic shared by the app and the tests (no Win32 dependency).
 add_library(batto_core STATIC
     src/device_classifier.cpp
