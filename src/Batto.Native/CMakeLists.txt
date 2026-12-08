@@ -36,11 +36,10 @@ if(WIN32)
     target_compile_options(batto_win PRIVATE /W4 /permissive- /utf-8 /EHsc)
     target_compile_definitions(batto_win PRIVATE UNICODE _UNICODE NOMINMAX)
 
-    # The Windows app: Win32 UI, tray icon, flyout and device list.
+    # The Windows app: Win32 UI, tray icon and flyout (device list and controls).
     add_executable(batto WIN32
         src/win/app.cpp
         src/win/flyout.cpp
-        src/win/mainwindow.cpp
     )
     set_target_properties(batto PROPERTIES OUTPUT_NAME "Batto")
     target_link_libraries(batto PRIVATE batto_win user32 gdi32 shell32 comctl32 dwmapi advapi32)
