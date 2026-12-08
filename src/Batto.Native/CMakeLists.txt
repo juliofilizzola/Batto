@@ -42,6 +42,10 @@ if(WIN32)
         src/win/flyout.cpp
     )
     set_target_properties(batto PROPERTIES OUTPUT_NAME "Batto")
+    # Embed the app icon; app.rc finds batto.ico in the distribution folder
+    enable_language(RC)
+    target_sources(batto PRIVATE resources/app.rc)
+    target_include_directories(batto PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../../distribution)
     target_link_libraries(batto PRIVATE batto_win user32 gdi32 shell32 comctl32 dwmapi advapi32)
     target_compile_options(batto PRIVATE /W4 /permissive- /utf-8 /EHsc)
     target_compile_definitions(batto PRIVATE UNICODE _UNICODE NOMINMAX)
