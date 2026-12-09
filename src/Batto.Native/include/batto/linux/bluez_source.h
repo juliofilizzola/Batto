@@ -69,6 +69,7 @@ private:
     BluezRegistry registry_;
     std::map<std::string, Known> known_;  // keyed by object path
     std::vector<sd_bus_slot*> slots_;
+    sd_bus_slot* managedObjectsCall_ = nullptr;  // pending GetManagedObjects; Stop cancels it
     DiscoveredFn discovered_;
     UpdatedFn updated_;
     RemovedFn removed_;
