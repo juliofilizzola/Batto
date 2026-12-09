@@ -79,6 +79,9 @@ if(UNIX AND NOT APPLE)
         src/linux/tray_model.cpp
         src/linux/tray_service.cpp
         src/linux/notifier.cpp
+        src/linux/flyout_state.cpp
+        src/linux/flyout_model.cpp
+        src/linux/flyout_service.cpp
     )
     target_include_directories(batto_linux PUBLIC include)
     target_link_libraries(batto_linux PUBLIC batto_core PkgConfig::SYSTEMD)
@@ -94,12 +97,26 @@ if(UNIX AND NOT APPLE)
         tests/linux_tray_model_tests.cpp
         tests/linux_dbusmenu_label_tests.cpp
         tests/linux_notifier_tests.cpp
+        tests/linux_flyout_state_tests.cpp
+        tests/linux_flyout_model_tests.cpp
     )
     target_link_libraries(batto_linux_tests PRIVATE batto_linux)
     target_compile_options(batto_linux_tests PRIVATE -Wall)
     add_test(NAME linux COMMAND batto_linux_tests)
 
+    # The card window is the only part that needs GTK; the core and the tests do not link it.
+    # gtk4-layer-shell places the card above the panel (Wayland); the KWin script only reports the panel position.
+    pkg_check_modules(GTK4 REQUIRED IMPORTED_TARGET gtk4)
+    pkg_check_modules(LAYER_SHELL REQUIRED IMPORTED_TARGET gtk4-layer-shell-0)
+    add_library(batto_flyout STATIC
+        src/linux/gtk_bridge.cpp
+        src/linux/flyout_window.cpp
+    )
+    target_include_directories(batto_flyout PUBLIC include)
+    target_link_libraries(batto_flyout PUBLIC batto_linux PkgConfig::GTK4 PkgConfig::LAYER_SHELL)
+    target_compile_options(batto_flyout PRIVATE -Wall -Wextra)
+
     add_executable(batto src/linux/main.cpp)
-    target_link_libraries(batto PRIVATE batto_linux)
+    target_link_libraries(batto PRIVATE batto_flyout)
     target_compile_options(batto PRIVATE -Wall -Wextra)
 endif()
