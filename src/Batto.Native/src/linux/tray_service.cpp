@@ -171,9 +171,10 @@ int GetWindowId(sd_bus*, const char*, const char*, const char*, sd_bus_message* 
     const int32_t windowId = 0;
     return sd_bus_message_append_basic(reply, 'i', &windowId);
 }
+// False: a left click sends Activate (opens the flyout card); the right click shows the menu.
 int GetItemIsMenu(sd_bus*, const char*, const char*, const char*, sd_bus_message* reply, void*, sd_bus_error*) {
-    const int32_t yes = 1;
-    return sd_bus_message_append_basic(reply, 'b', &yes);
+    const int32_t no = 0;
+    return sd_bus_message_append_basic(reply, 'b', &no);
 }
 int GetMenu(sd_bus*, const char*, const char*, const char*, sd_bus_message* reply, void*, sd_bus_error*) {
     return sd_bus_message_append_basic(reply, 'o', TrayService::kMenuPath);
@@ -243,14 +244,14 @@ int TrayService::GetIconPixmap(sd_bus*, const char*, const char*, const char*, s
     return AppendPixmaps(reply, self->icons_);
 }
 
-int TrayService::GetToolTip(sd_bus*, const char*, const char*, const char*, sd_bus_message* reply, void* userdata,
+int TrayService::GetToolTip(sd_bus*, const char*, const char*, const char*, sd_bus_message* reply, void*,
                             sd_bus_error*) {
-    auto* self = static_cast<TrayService*>(userdata);
+    // Empty tooltip: the Plasma bubble stays hidden and only the Batto flyout card is shown on hover.
     int r = sd_bus_message_open_container(reply, 'r', "sa(iiay)ss");
     if (r < 0) return r;
     if (r = sd_bus_message_append(reply, "s", ""); r < 0) return r;  // icon name
     if (r = AppendPixmaps(reply, {}); r < 0) return r;                // no pixmap in the tooltip
-    if (r = sd_bus_message_append(reply, "ss", kItemTitle, self->tooltipText_.c_str()); r < 0) return r;
+    if (r = sd_bus_message_append(reply, "ss", "", ""); r < 0) return r;
     return sd_bus_message_close_container(reply);
 }
 
@@ -331,8 +332,14 @@ void TrayService::Update(const std::vector<IconPixmap>& icons, const std::string
     }
 }
 
-int TrayService::OnItemActivate(sd_bus_message* m, void*, sd_bus_error*) {
-    return ReplyEmpty(m);  // the host opens the menu itself (ItemIsMenu)
+int TrayService::OnItemActivate(sd_bus_message* m, void* userdata, sd_bus_error*) {
+    auto* self = static_cast<TrayService*>(userdata);
+    int32_t x = 0;
+    int32_t y = 0;
+    if (sd_bus_message_read(m, "ii", &x, &y) < 0) return -EINVAL;
+    // The click position is the icon's position: the flyout learns where the icon is from it.
+    if (self->onActivate_) self->onActivate_(x, y);
+    return ReplyEmpty(m);
 }
 
 int TrayService::OnItemNoop(sd_bus_message* m, void*, sd_bus_error*) {
