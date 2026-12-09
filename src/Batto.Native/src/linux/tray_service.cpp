@@ -203,7 +203,6 @@ const sd_bus_vtable kItemVtable[] = {
     SD_BUS_METHOD("Scroll", "is", "", TrayService::OnItemNoop, SD_BUS_VTABLE_UNPRIVILEGED),
     SD_BUS_SIGNAL("NewTitle", "", 0),
     SD_BUS_SIGNAL("NewIcon", "", 0),
-    SD_BUS_SIGNAL("NewToolTip", "", 0),
     SD_BUS_SIGNAL("NewStatus", "s", 0),
     SD_BUS_PROPERTY("Category", "s", GetCategory, 0, SD_BUS_VTABLE_PROPERTY_CONST),
     SD_BUS_PROPERTY("Id", "s", GetItemId, 0, SD_BUS_VTABLE_PROPERTY_CONST),
@@ -317,18 +316,12 @@ void TrayService::EmitLayoutUpdated() {
     sd_bus_emit_signal(session_.Raw(), kMenuPath, kMenuInterface, "LayoutUpdated", "ui", revision_, 0);
 }
 
-void TrayService::Update(const std::vector<IconPixmap>& icons, const std::string& tooltipText) {
+void TrayService::Update(const std::vector<IconPixmap>& icons) {
     const bool iconChanged = !SamePixmaps(icons_, icons);
-    const bool tipChanged = tooltipText_ != tooltipText;
     icons_ = icons;
-    tooltipText_ = tooltipText;
     if (iconChanged) {
         sd_bus_emit_signal(session_.Raw(), kItemPath, kItemInterface, "NewIcon", "");
         sd_bus_emit_properties_changed(session_.Raw(), kItemPath, kItemInterface, "IconPixmap", nullptr);
-    }
-    if (tipChanged) {
-        sd_bus_emit_signal(session_.Raw(), kItemPath, kItemInterface, "NewToolTip", "");
-        sd_bus_emit_properties_changed(session_.Raw(), kItemPath, kItemInterface, "ToolTip", nullptr);
     }
 }
 
