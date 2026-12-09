@@ -275,6 +275,7 @@ int RunApp(const std::string& configHome) {
     loop.SetRepeating(period, refreshAll);
 
     const int code = loop.Run();
+    logitech.RequestStop();  // the worker stops after its current request instead of finishing every slot
     if (worker.joinable()) worker.join();
     return code;
 }
