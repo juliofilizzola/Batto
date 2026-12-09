@@ -30,6 +30,9 @@ public:
     // Claims the item bus name and exports both objects. False when the name is already taken.
     bool Start();
 
+    // Runs when the host reports a click on the item (Activate), e.g. to toggle the flyout.
+    void SetOnActivate(std::function<void(int x, int y)> fn) { onActivate_ = std::move(fn); }
+
     // New icon and tooltip. Signals are sent only when the content differs from the last call.
     void Update(const std::vector<IconPixmap>& icons, const std::string& tooltipText);
 
@@ -61,6 +64,7 @@ private:
     Bus& session_;
     TrayMenu& menu_;
     std::function<bool()> autostartEnabled_;
+    std::function<void(int, int)> onActivate_;
     std::string serviceName_;
     MenuItem root_;
     unsigned int revision_ = 1;
