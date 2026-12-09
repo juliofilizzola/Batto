@@ -9,7 +9,7 @@ namespace batto {
 
 using Clock = std::chrono::system_clock;
 
-// One paired device as the tray and the window see it. Port of BluetoothDeviceModel (C#) without the UI parts.
+// One paired device as the tray and the window see it. Device model without the UI parts.
 struct DeviceInfo {
     std::string id;
     std::string name = "Dispositivo Bluetooth";

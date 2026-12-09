@@ -1,5 +1,5 @@
 # Maintainer: Julio Filizzola
-# Native C++ build from this checkout (no release tarball yet). No .NET runtime is needed.
+# Native C++ build from this checkout (no release tarball yet).
 # Build and install: cd packaging/linux && makepkg -si
 pkgname=batto
 pkgver=1.0.0

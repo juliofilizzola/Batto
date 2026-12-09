@@ -4,7 +4,7 @@
 
 namespace batto {
 
-// Battery bands used for ring colours and alerts. Same thresholds as BatteryRangeHelper (C#).
+// Battery bands used for ring colours and alerts. Same thresholds on every platform.
 enum class BatteryFaixa { Unknown, Critical, Low, Medium, High };
 
 enum class DeviceType { Generic, Headphones, Headset, Speaker, Mouse, Keyboard, Gamepad, Phone, Pen };

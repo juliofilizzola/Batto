@@ -14,7 +14,7 @@ struct LogitechSlot {
 };
 
 // Finds Logitech devices behind a receiver and reads their battery over HID++ 2.0 (SetupAPI + hid.dll).
-// Port of LogitechDeviceScanner (C#). Each call opens the receiver only while it talks to it, so
+// Each call opens the receiver only while it talks to it, so
 // Logi Options+ keeps working. All I/O is serialised with one mutex. Call from a worker thread.
 class LogitechScanner {
 public:

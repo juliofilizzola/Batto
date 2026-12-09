@@ -179,7 +179,7 @@ void BluezSource::HandleSnapshot(const BluezSnapshot& snapshot) {
         }
     }
 
-    // Battery is pushed only when the level changes, as the C# BlueZBatteryReader does.
+    // Battery is pushed only when the level changes, as earlier versions did.
     Known& known = it->second;
     if (!snapshot.batteryLevel) {
         known.battery.reset();

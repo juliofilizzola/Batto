@@ -3,7 +3,7 @@
 
 namespace batto::win {
 
-// HKCU\...\Run entry that starts Batto with Windows (same value name as the C# version).
+// HKCU\...\Run entry that starts Batto with Windows (same value name as earlier versions).
 bool IsAutostartEnabled();
 void SetAutostart(bool enabled, const std::wstring& exePath);
 
