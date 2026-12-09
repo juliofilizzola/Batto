@@ -20,7 +20,4 @@ struct FlyoutRow {
 // Rows for the card, in the order given. Disconnected devices are skipped.
 std::vector<FlyoutRow> BuildFlyoutRows(const std::vector<const DeviceInfo*>& devices);
 
-// The rows as a JSON array, for the Plasma widget: [{"name", "status", "level" (or null), "color", "type"}].
-std::string FlyoutRowsToJson(const std::vector<FlyoutRow>& rows);
-
 }  // namespace batto::lx

@@ -66,22 +66,6 @@ void TestOrderAndUnderscoreKept() {
     }
 }
 
-void TestJsonEscapesAndNullLevel() {
-    FlyoutRow row;
-    row.name = "Mouse \"MX\"";
-    row.statusText = "Conectado";
-    row.level = std::nullopt;
-    row.colorHex = "#808080";
-    row.type = DeviceType::Mouse;
-    const std::string json = FlyoutRowsToJson({row});
-    CHECK(json == "[{\"name\":\"Mouse \\\"MX\\\"\",\"status\":\"Conectado\",\"level\":null,"
-                  "\"color\":\"#808080\",\"type\":\"mouse\"}]");
-}
-
-void TestJsonEmptyList() {
-    CHECK(FlyoutRowsToJson({}) == "[]");
-}
-
 }  // namespace
 
 void RunFlyoutModelTests() {
@@ -90,6 +74,4 @@ void RunFlyoutModelTests() {
     TestDisconnectedAreSkipped();
     TestNoBatteryUsesUnknownBand();
     TestOrderAndUnderscoreKept();
-    TestJsonEscapesAndNullLevel();
-    TestJsonEmptyList();
 }
