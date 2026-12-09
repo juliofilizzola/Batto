@@ -5,12 +5,6 @@
 #include "batto/battery.h"
 
 namespace batto::lx {
-namespace {
-
-constexpr const char* kConnectedText = "Conectado";
-
-}  // namespace
-
 std::vector<FlyoutRow> BuildFlyoutRows(const std::vector<const DeviceInfo*>& devices) {
     std::vector<FlyoutRow> rows;
     rows.reserve(devices.size());
@@ -20,7 +14,6 @@ std::vector<FlyoutRow> BuildFlyoutRows(const std::vector<const DeviceInfo*>& dev
         FlyoutRow row;
         row.id = d->id;
         row.name = d->name;
-        row.statusText = kConnectedText;
         row.type = d->type;
         if (d->batteryLevel) {
             row.level = std::clamp(*d->batteryLevel, 0, 100);
