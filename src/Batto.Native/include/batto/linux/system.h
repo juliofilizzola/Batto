@@ -7,7 +7,7 @@ namespace batto::lx {
 // Config folder root: $XDG_CONFIG_HOME, or ~/.config when it is unset or empty.
 std::string ResolveConfigHome(std::string_view xdgConfigHome, std::string_view home);
 
-// Desktop entry that starts Batto with the session (XDG autostart). Same content as the C# LinuxAutostart.
+// Desktop entry that starts Batto with the session (XDG autostart). 
 std::string BuildAutostartEntry(const std::string& exePath);
 
 // <configHome>/autostart/batto.desktop exists.
