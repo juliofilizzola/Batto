@@ -15,7 +15,7 @@ Hoje o Batto no Linux é o app C#/Avalonia (`src/Batto.Linux`, tag `v1.0.1-linux
 - Um binário C++ nativo `batto` para Linux que reaproveita `batto_core` sem mudar sua lógica.
 - Mesmas fontes de leitura de bateria do app Linux atual: BlueZ (`Battery1.Percentage`, que cobre GATT 0x180F e HFP) e receptores Logitech por HID++ 2.0.
 - Um único ícone na bandeja (StatusNotifierItem) com o anel de segmentos, igual ao do Windows.
-- **Sem janela e sem flyout.** O cartão ao passar o mouse vira o tooltip do ícone.
+- Tooltip com resumo no ícone, e **flyout** com o cartão de dispositivos, aberto ao clicar no ícone (ver seção Flyout).
 - Menu do tray no estilo do Windows, com submenus (ver "Menu").
 - Notificações de bateria baixa/crítica e de conexão/desconexão, com o mesmo debounce da core.
 - Início automático por `.desktop`, instância única, `settings.json` compatível com os arquivos existentes.
@@ -23,16 +23,15 @@ Hoje o Batto no Linux é o app C#/Avalonia (`src/Batto.Linux`, tag `v1.0.1-linux
 
 ## Fora do escopo
 
-- Janela de gerenciamento, flyout, tema claro/escuro e transparência. As chaves continuam lidas e gravadas no JSON, mas não têm efeito no Linux.
-- Flyout em processo separado (ideia de uma segunda etapa, só se o autor sentir falta do cartão). Não faz parte deste design.
+- Janela de gerenciamento, tema claro/escuro e transparência. As chaves continuam lidas e gravadas no JSON, mas não têm efeito no Linux.
 - Promoção de ícones (`promoteTrayIcons`) e `TaskbarCreated`, que são do Windows. O equivalente no SNI é reregistrar no `StatusNotifierWatcher` quando ele reaparecer.
 - Remover o app C# do Linux. Segue a ordem usada no Windows: o app C# só sai em um PR separado, depois que o nativo atingir paridade.
 - Empacotamento fora do Arch/Garuda (hoje só existe `PKGBUILD`). Outras distros compilam do código-fonte.
 
 ## Anti-objetivos (falha mesmo que funcione)
 
-- Usar mais RAM residente do que o app Avalonia atual.
-- Depender de Qt, GTK, glib ou qualquer runtime gerenciado.
+- Usar mais RAM residente do que o app Avalonia atual com o flyout fechado (o daemon sozinho deve ficar abaixo de 10 MB).
+- Depender de runtime gerenciado (.NET, Mono). GTK4 é aceito somente para o flyout.
 - Quebrar o `settings.json` de quem já usa o Batto no Linux.
 - Exigir root. A regra udev `uaccess` existente continua sendo o caminho para o hidraw.
 
@@ -42,6 +41,22 @@ Hoje o Batto no Linux é o app C#/Avalonia (`src/Batto.Linux`, tag `v1.0.1-linux
 - `DeviceMonitor` e `NotificationManager` não são thread-safe: tudo que toca neles roda na thread do loop principal. Leituras bloqueantes (hidraw) rodam em workers e devolvem o resultado por `post`, como o `BluetoothSource::Post` do Windows.
 - Idioma e nomenclatura: a V2 em inglês nos identificadores; textos de menu em português, como no Windows.
 - Processo do autor: sem commit/push/merge sem pedido; um commit por arquivo alterado; sem `git worktree` por padrão.
+
+## Flyout (atualização aprovada pelo autor)
+
+Decisões do autor, na conversa:
+- Opção 3: o flyout roda **no mesmo processo** do daemon, em GTK4.
+- O autor aceitou que o GTK4 fica residente. A RAM passa a ser medida com o flyout fechado e aberto.
+
+Comportamento proposto (a confirmar):
+- Abre com clique esquerdo no ícone (`Activate` do StatusNotifierItem). Hover não chega via SNI, então não existe "passar o mouse".
+- Fecha ao perder o foco ou com Escape.
+- Uma linha por dispositivo: anel de bateria na cor da faixa, ícone do tipo, nome, estado (Conectado/Desconectado) e percentual, como no cartão de referência do autor.
+- Os dados vêm do mesmo `DeviceMonitor` e das mesmas cores (`GetHexColor`/`GetFaixa`) usadas no tooltip.
+
+Limitação conhecida: no Wayland o compositor escolhe a posição da janela, então o flyout não fica ao lado do ícone como no Windows. No KDE/X11 a posição pode ser calculada a partir do clique. No Wayland puro, o resultado depende do compositor.
+
+Em aberto: se dispositivos desconectados aparecem no flyout. O cartão de referência mostra um desconectado, mas o README atual do Windows diz que eles não aparecem.
 
 ## Abordagens consideradas
 
