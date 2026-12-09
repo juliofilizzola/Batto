@@ -4,6 +4,7 @@
 
 #include <fcntl.h>
 
+#include <cstdint>
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -18,6 +19,7 @@ constexpr std::string_view kEntryFileName = "batto.desktop";
 constexpr std::string_view kMinimizedArgument = "--minimized";
 constexpr std::string_view kCurrentFolder = ".";
 constexpr size_t kPathBufferSize = 4096;
+constexpr uintmax_t kCrashLogLimitBytes = 1024 * 1024;  // older entries are dropped once the log passes this size
 
 // The Exec value sits inside double quotes, so quotes and backslashes need a backslash in front.
 std::string EscapeExecPath(const std::string& path) {
@@ -100,7 +102,11 @@ void LogCrash(const std::string& context, const std::string& detail, const std::
     std::error_code ec;
     fs::create_directories(folder, ec);
 
-    std::ofstream out(folder / "crash.log", std::ios::app);
+    const fs::path logPath = folder / "crash.log";
+    ec.clear();
+    const auto size = fs::file_size(logPath, ec);
+    const bool tooBig = !ec && size > kCrashLogLimitBytes;
+    std::ofstream out(logPath, tooBig ? std::ios::trunc : std::ios::app);
     if (!out) return;
 
     const std::time_t now = std::time(nullptr);
