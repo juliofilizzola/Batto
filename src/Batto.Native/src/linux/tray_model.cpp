@@ -6,7 +6,6 @@ namespace batto::lx {
 namespace {
 
 constexpr int kRootId = 0;
-constexpr int kFirstItemId = 1;
 
 constexpr DeviceType kDeviceTypes[] = {
     DeviceType::Generic, DeviceType::Headphones, DeviceType::Headset, DeviceType::Speaker, DeviceType::Mouse,
@@ -43,7 +42,7 @@ bool TrayMenu::Activate(int id) {
 
 MenuItem TrayMenu::Build(bool autostartEnabled) {
     actionById_.clear();
-    nextId_ = kFirstItemId;  // every item of the tree gets its own id: dbusmenu addresses items by id
+    // Ids keep growing across builds: a client that still shows an older menu must never reach a new item.
 
     MenuItem root = Make(kRootId, "");
 

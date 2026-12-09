@@ -169,6 +169,23 @@ void TestTooltip() {
     CHECK(BuildTooltip({}) == "Nenhum dispositivo conectado");
 }
 
+void TestIdsNotReusedAfterRebuild() {
+    Fixture f;
+    int quits = 0;
+    TrayActions actions;
+    actions.refreshAll = [] {};
+    actions.quit = [&quits] { ++quits; };
+    actions.setAutostart = [](bool) {};
+    TrayMenu menu(f.monitor, actions);
+
+    const int oldQuit = IdOf(menu.Build(false), "Sair do Batto");
+    MenuItem rebuilt = menu.Build(false);
+    // A client that still holds the old layout must not reach a different item with the same id.
+    CHECK(IdOf(rebuilt, "Sair do Batto") > oldQuit);
+    CHECK(!menu.Activate(oldQuit));
+    CHECK(quits == 0);
+}
+
 }  // namespace
 
 void RunTrayModelTests() {
@@ -176,4 +193,5 @@ void RunTrayModelTests() {
     TestMenuWithDevices();
     TestActions();
     TestTooltip();
+    TestIdsNotReusedAfterRebuild();
 }
