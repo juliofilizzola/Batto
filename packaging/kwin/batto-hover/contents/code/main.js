@@ -4,7 +4,7 @@
 const SERVICE = "org.batto.Batto";
 const OBJECT_PATH = "/org/batto/Flyout";
 const INTERFACE = "org.batto.Flyout";
-const POLL_MS = 100;
+const POLL_MS = 250;  // the hover is a rough approximation; 4 checks a second is enough
 
 let pointerOverPanel = false;
 
