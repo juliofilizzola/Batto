@@ -11,7 +11,7 @@
 
 namespace batto {
 
-// Holds the device list and applies readings. Port of BatteryMonitor (C#) minus the threads and the OS calls.
+// Holds the device list and applies readings. Without threads or OS calls: those stay in the platform code.
 // Not thread-safe: call from the UI thread only.
 class DeviceMonitor {
 public:
