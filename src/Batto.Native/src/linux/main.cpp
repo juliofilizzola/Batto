@@ -12,8 +12,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
-#include <filesystem>
-#include <fstream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -51,22 +49,6 @@ constexpr int kMinRefreshSeconds = 15;  // same floor as Windows: each refresh r
 std::string EnvOrEmpty(const char* name) {
     const char* value = std::getenv(name);
     return value ? value : "";
-}
-
-// Writes the devices the Plasma widget shows: $XDG_RUNTIME_DIR/batto/devices.json, replaced atomically.
-void WriteDevicesFile(const std::string& json) {
-    const std::string runtime = EnvOrEmpty("XDG_RUNTIME_DIR");
-    if (runtime.empty()) return;
-    const std::filesystem::path folder = std::filesystem::path(runtime) / "batto";
-    std::error_code ec;
-    std::filesystem::create_directories(folder, ec);
-    const std::filesystem::path temp = folder / "devices.json.tmp";
-    {
-        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
-        out << json;
-        if (!out) return;
-    }
-    std::filesystem::rename(temp, folder / "devices.json", ec);
 }
 
 // Debug aid: prints BlueZ devices for ten seconds and exits.
@@ -256,9 +238,7 @@ int RunApp(const std::string& configHome) {
         std::vector<IconPixmap> icons;
         for (int size : kTrayIconSizes) icons.push_back(RenderRing(devices, size));
         service.Update(icons, BuildTooltip(monitor.DevicesForTray()));
-        const auto rows = BuildFlyoutRows(monitor.DevicesForTray());
-        if (card) card->SetRows(rows);
-        WriteDevicesFile(FlyoutRowsToJson(rows));
+        if (card) card->SetRows(BuildFlyoutRows(monitor.DevicesForTray()));
     };
     monitor.SetChangedCallback(publishTray);
 
