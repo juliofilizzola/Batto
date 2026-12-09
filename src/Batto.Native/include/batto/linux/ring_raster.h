@@ -23,7 +23,7 @@ struct RingGeometry {
 
 RingGeometry GeometryFor(int size);
 
-// Port of IconGenerator (C#) / ring.cpp (Windows): one segment per device, filled by battery level.
+// One segment per device, filled by battery level.
 IconPixmap RenderRing(const std::vector<const DeviceInfo*>& devices, int size);
 
 }  // namespace batto::lx
