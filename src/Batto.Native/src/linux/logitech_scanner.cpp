@@ -219,10 +219,12 @@ std::vector<LogitechSlot> LogitechScanner::Discover() {
         for (const auto& node : ListLogitechHidraw(std::string(kSysClassHidraw))) pids.insert(node.product);
 
         for (int pid : pids) {
+            if (stop_) break;
             auto session = OpenReceiver(pid, workingPathByReceiver_);
             if (!session) continue;
 
             for (uint8_t index : kSlotIndexes) {
+                if (stop_) break;
                 const std::string id = SlotId(pid, index);
                 if (slots_.count(id)) continue;
 
@@ -243,6 +245,7 @@ std::vector<LogitechSlot> LogitechScanner::Discover() {
 }
 
 std::optional<int> LogitechScanner::ReadBattery(const std::string& id) {
+    if (stop_) return std::nullopt;
     std::lock_guard lock(io_);
     auto it = slots_.find(id);
     if (it == slots_.end()) return std::nullopt;
