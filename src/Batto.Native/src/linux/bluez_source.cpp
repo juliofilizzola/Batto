@@ -125,15 +125,15 @@ void BluezSource::Start() {
 void BluezSource::Stop() {
     for (sd_bus_slot* slot : slots_) sd_bus_slot_unref(slot);
     slots_.clear();
+    // Unreferencing a pending call cancels its reply, so it cannot reach this object after it is gone.
+    sd_bus_slot_unref(managedObjectsCall_);
+    managedObjectsCall_ = nullptr;
 }
 
 void BluezSource::LoadManagedObjects() {
-    sd_bus_slot* slot = nullptr;
-    int r = sd_bus_call_method_async(bus_.Raw(), &slot, kBluezService, kBluezRoot, kObjectManagerInterface,
-                                     kManagedObjectsMember, OnManagedObjects, this, "");
+    int r = sd_bus_call_method_async(bus_.Raw(), &managedObjectsCall_, kBluezService, kBluezRoot,
+                                     kObjectManagerInterface, kManagedObjectsMember, OnManagedObjects, this, "");
     if (r < 0) throw std::runtime_error("GetManagedObjects call failed");
-    // Floating: the bus keeps the slot alive until the reply arrives, so the call is not cancelled.
-    sd_bus_slot_set_floating(slot, 1);
 }
 
 std::optional<BatteryReading> BluezSource::ReadBattery(const std::string& id) const {
