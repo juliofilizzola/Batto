@@ -39,12 +39,30 @@ SettingsStore::SettingsStore(std::string filePath) : path_(std::move(filePath)) 
     Load();
 }
 
+std::string SettingsStore::PathFromEnv(std::string_view xdgConfigHome, std::string_view home) {
+    std::string base;
+    if (!xdgConfigHome.empty()) {
+        base = std::string(xdgConfigHome);
+    } else if (!home.empty()) {
+        base = std::string(home) + "/.config";
+    } else {
+        base = ".";
+    }
+    return base + "/Batto/settings.json";
+}
+
 std::string SettingsStore::DefaultPath() {
+#ifdef _WIN32
     char* appData = nullptr;
     size_t len = 0;
     fs::path base = (_dupenv_s(&appData, &len, "APPDATA") == 0 && appData) ? fs::path(appData) : fs::path(".");
     std::free(appData);
     return (base / "Batto" / "settings.json").string();
+#else
+    const char* xdg = std::getenv("XDG_CONFIG_HOME");
+    const char* home = std::getenv("HOME");
+    return PathFromEnv(xdg ? xdg : "", home ? home : "");
+#endif
 }
 
 void SettingsStore::Load() {
