@@ -34,7 +34,7 @@ public:
     void SetOnActivate(std::function<void(int x, int y)> fn) { onActivate_ = std::move(fn); }
 
     // New icon and tooltip. Signals are sent only when the content differs from the last call.
-    void Update(const std::vector<IconPixmap>& icons, const std::string& tooltipText);
+    void Update(const std::vector<IconPixmap>& icons);
 
     // Object paths and service names (public for tests and diagnostics).
     static constexpr const char* kItemPath = "/StatusNotifierItem";
@@ -69,7 +69,6 @@ private:
     MenuItem root_;
     unsigned int revision_ = 1;
     std::vector<IconPixmap> icons_;
-    std::string tooltipText_;
     std::vector<sd_bus_slot*> slots_;
 };
 
