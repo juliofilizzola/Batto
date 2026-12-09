@@ -32,6 +32,9 @@ public:
     // Calls fn every `period` on the loop thread. A second call replaces the first. Do not call it from inside fn.
     void SetRepeating(std::chrono::milliseconds period, std::function<void()> fn);
 
+    // Calls fn once, `delay` from now, on the loop thread. Pending calls are dropped when the loop is destroyed.
+    void ScheduleOnce(std::chrono::milliseconds delay, std::function<void()> fn);
+
     sd_event* Raw() const { return event_; }
 
 private:
