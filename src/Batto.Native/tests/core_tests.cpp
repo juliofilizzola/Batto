@@ -1,5 +1,8 @@
 #include <array>
 #include <chrono>
+#include <climits>
+#include <filesystem>
+#include <fstream>
 
 #include "batto/battery.h"
 #include "batto/device_classifier.h"
@@ -76,10 +79,26 @@ void TestSettingsPathFromEnv() {
     CHECK(SettingsStore::PathFromEnv("", "") == "./Batto/settings.json");
 }
 
+void TestSettingsOutOfRangeNumbers() {
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::temp_directory_path() / "batto-settings-range";
+    std::error_code ec;
+    fs::create_directories(folder, ec);
+    const std::string path = (folder / "settings.json").string();
+    {
+        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        out << R"({"MaxTrayIcons": 1e300, "RefreshIntervalSeconds": -1e300})";
+    }
+    SettingsStore store(path);
+    CHECK(store.Settings().maxTrayIcons == INT_MAX);
+    CHECK(store.Settings().refreshIntervalSeconds == INT_MIN);
+}
+
 void RunCoreTests() {
     TestBatteryBands();
     TestClassifier();
     TestHidppRequestAndReplies();
     TestPresenceGrace();
     TestSettingsPathFromEnv();
+    TestSettingsOutOfRangeNumbers();
 }
