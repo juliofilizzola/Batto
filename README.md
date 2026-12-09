@@ -113,7 +113,7 @@ Ou diretamente pelo menu **Configurações do Windows > Aplicativos > Aplicativo
 
 ## 🐧 Linux (Garuda, Arch, Ubuntu)
 
-O app Linux é nativo em C++ (CMake e sd-bus), sem .NET e sem janela. O ícone da bandeja mostra o anel de bateria, o tooltip lista os dispositivos conectados com o nível, e o menu tem os submenus **Dispositivos** e **Dispositivos ocultos**. Usa BlueZ (D-Bus), StatusNotifierItem e o protocolo HID++ dos receptores Logitech.
+O app Linux é nativo em C++ (CMake e sd-bus), sem janela. O ícone da bandeja mostra o anel de bateria, o clique abre o cartão com os dispositivos conectados, e o menu tem os submenus **Dispositivos** e **Dispositivos ocultos**. Usa BlueZ (D-Bus), StatusNotifierItem e o protocolo HID++ dos receptores Logitech.
 
 Requisitos: BlueZ 5.56 ou superior, um host de bandeja SNI (KDE Plasma, Waybar; no GNOME, a extensão AppIndicator), GTK 4 e `gtk4-layer-shell` (cartão do ícone). Para receptores Logitech, a regra udev.
 
@@ -130,7 +130,7 @@ Para compilar: cmake 3.25 ou superior, ninja, g++ com C++20, pkg-config, os head
 ```bash
 cd packaging/linux && makepkg -si
 ```
-O pacote depende de `bluez`, `systemd-libs`, `gtk4` e `gtk4-layer-shell`. Não há .NET.
+O pacote depende de `bluez`, `systemd-libs`, `gtk4` e `gtk4-layer-shell`.
 
 ### Clique, cartão e menu
 - **Clique esquerdo no ícone:** abre ou fecha o cartão com os dispositivos conectados e visíveis, com anel, nome e percentual. O cartão fica acima da barra, no monitor do ícone.
@@ -166,6 +166,19 @@ Se o Windows ainda assim ocultar algum ícone:
 - **Atualização**: notificações push quando o dispositivo suporta GATT; caso contrário, consulta periódica (intervalo configurável, mínimo de 15 s).
 - **Limite da bandeja**: o Windows pode ocultar ícones quando a barra está cheia. Use ▲ / ▼ na lista de dispositivos para definir a prioridade e `MaxTrayIcons` nas configurações.
 - **Windows 10**: suportado com as mesmas APIs, mas o menu `^` não existe da mesma forma, então a promoção automática não se aplica.
+
+---
+
+## 📊 Uso de Memória
+
+Medições do daemon com os mesmos dispositivos conectados. No Linux, use `scripts/linux/measure-rss.sh <pid>`.
+
+| Sistema | App | Em repouso | Com o cartão aberto | Como medir |
+|---|---|---|---|---|
+| Linux | C++ nativo (este repositório) | 22,6 MB RSS / 8,4 MB PSS | ~29 MB PSS após a primeira abertura; ~52 MB RSS com o cartão visível | `scripts/linux/measure-rss.sh <pid>` |
+| Windows | C++ Win32 (`Batto.exe`) | A medir | A medir | `Get-Process Batto` (WorkingSet) |
+
+RSS conta as bibliotecas compartilhadas por inteiro. PSS divide essas bibliotecas entre os processos, por isso é a comparação mais justa.
 
 ---
 
