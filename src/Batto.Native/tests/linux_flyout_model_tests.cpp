@@ -32,7 +32,6 @@ void TestConnectedRowWithBattery() {
     if (rows.size() != 1) return;
     CHECK(rows[0].id == "bluez:AA");
     CHECK(rows[0].name == "X11mouse2");
-    CHECK(rows[0].statusText == "Conectado");
     CHECK(rows[0].level == std::optional<int>(76));
     CHECK(rows[0].colorHex == std::string(GetHexColor(GetFaixa(76))));
     CHECK(rows[0].type == DeviceType::Mouse);

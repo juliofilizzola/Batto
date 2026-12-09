@@ -11,7 +11,6 @@ namespace batto::lx {
 struct FlyoutRow {
     std::string id;
     std::string name;
-    std::string statusText;           // always "Conectado": disconnected devices are not listed
     std::optional<int> level;         // battery percent, when known
     std::string colorHex;             // ring and percent colour, from the battery band
     DeviceType type = DeviceType::Generic;
