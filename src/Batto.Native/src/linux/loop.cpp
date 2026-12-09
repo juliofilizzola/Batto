@@ -82,6 +82,31 @@ void EventLoop::SetRepeating(std::chrono::milliseconds period, std::function<voi
     sd_event_source_set_enabled(timer_, SD_EVENT_ON);
 }
 
+namespace {
+
+int OnceFired(sd_event_source* /*source*/, uint64_t /*usec*/, void* userdata) {
+    (*static_cast<std::function<void()>*>(userdata))();
+    return 0;
+}
+
+void FreeOnce(void* userdata) {
+    delete static_cast<std::function<void()>*>(userdata);
+}
+
+}  // namespace
+
+void EventLoop::ScheduleOnce(std::chrono::milliseconds delay, std::function<void()> fn) {
+    auto* holder = new std::function<void()>(std::move(fn));
+    sd_event_source* source = nullptr;
+    if (sd_event_add_time_relative(event_, &source, CLOCK_MONOTONIC, ToMicros(delay), 0, OnceFired, holder) < 0) {
+        delete holder;
+        throw std::runtime_error("sd_event_add_time_relative failed");
+    }
+    sd_event_source_set_destroy_callback(source, FreeOnce);
+    // The loop owns a floating source: it is freed once it has fired (a one-shot timer disables itself).
+    sd_event_source_set_floating(source, 1);
+}
+
 int EventLoop::OnWake(sd_event_source* /*source*/, int fd, uint32_t /*revents*/, void* userdata) {
     uint64_t counter = 0;
     [[maybe_unused]] ssize_t read_bytes = read(fd, &counter, sizeof counter);  // reset the counter
