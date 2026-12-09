@@ -21,6 +21,14 @@ jobs:
           pacman -Syu --noconfirm
           pacman -S --needed --noconfirm base-devel git cmake ninja pkgconf systemd gtk4 gtk4-layer-shell bluez
 
+      - name: Set package version from tag
+        run: |
+          # Tag v2.0.0-linux -> pkgver 2.0.0 (pkgver cannot contain '-')
+          version="${{ github.ref_name }}"
+          version="${version#v}"
+          version="${version%-linux}"
+          sed -i "s/^pkgver=.*/pkgver=${version}/" packaging/linux/PKGBUILD
+
       - name: Build Arch package
         run: |
           useradd -m builder
@@ -52,8 +60,8 @@ jobs:
         run: ctest --test-dir src/Batto.Native/build --output-on-failure
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [native, linux-package]
+    if: startsWith(github.ref, 'refs/tags/v') && !endsWith(github.ref_name, '-linux')
+    needs: [native]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -85,16 +93,27 @@ jobs:
           Set-Content distribution/Batto.build.iss $script
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" distribution\Batto.build.iss
 
+      - name: Create release
+        uses: softprops/action-gh-release@v3
+        with:
+          files: installer_output/Batto_Setup_*.exe
+          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
+          generate_release_notes: true
+
+  release-linux:
+    if: startsWith(github.ref, 'refs/tags/v') && endsWith(github.ref_name, '-linux')
+    needs: [native, linux-package]
+    runs-on: ubuntu-latest
+    steps:
       - uses: actions/download-artifact@v8
         with:
           name: batto-linux-pkg
           path: linux-pkg
 
-      - name: Create release
+      - name: Create Linux release
         uses: softprops/action-gh-release@v3
         with:
-          files: |
-            installer_output/Batto_Setup_*.exe
-            linux-pkg/*.pkg.tar.zst
-          prerelease: ${{ startsWith(github.ref_name, 'v0.') }}
+          files: linux-pkg/*.pkg.tar.zst
+          prerelease: false
+          make_latest: false
           generate_release_notes: true
