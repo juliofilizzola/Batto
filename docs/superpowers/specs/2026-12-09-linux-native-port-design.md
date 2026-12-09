@@ -56,7 +56,13 @@ Comportamento proposto (a confirmar):
 
 Limitação conhecida: no Wayland o compositor escolhe a posição da janela, então o flyout não fica ao lado do ícone como no Windows. No KDE/X11 a posição pode ser calculada a partir do clique. No Wayland puro, o resultado depende do compositor.
 
-Em aberto: se dispositivos desconectados aparecem no flyout. O cartão de referência mostra um desconectado, mas o README atual do Windows diz que eles não aparecem.
+Decisões do autor depois da primeira versão desta seção:
+- **Igual ao Windows:** o cartão lista só dispositivos conectados e visíveis no tray (`DevicesForTray`). Desconectados não aparecem.
+- **Hover aproximado com script no KWin (KDE Wayland):** o Wayland não entrega posição do ponteiro ao app. Um script do KWin consulta o cursor e, quando ele entra na área do painel onde fica a bandeja, chama o Batto por D-Bus (`org.batto.Batto`, objeto `/org/batto/Flyout`, método `Show`). Ao sair da área e do flyout, chama `Hide` após um atraso curto. O hover cobre a região inteira da bandeja, não só o ícone do Batto, porque a posição exata do ícone não está exposta ao KWin (verificado nesta máquina: o KWin 6.8.4 expõe a posição do cursor e as janelas, não o ícone).
+- **Posicionamento:** o script move a janela do flyout, identificada pelo título, para acima da bandeja e perto do cursor. `gtk4-layer-shell` não está instalado e não é necessário com esse caminho.
+- **Clique** no ícone também mostra ou esconde o cartão (`Activate`), para os hosts sem script.
+- **Escopo do script:** instalado por `kpackagetool6` em `~/.local/share/kwin/scripts/batto-hover`, carregado pelo Batto via `org.kde.kwin.Scripting` quando ausente. Fora do KDE/Wayland, o hover não existe e o clique continua valendo.
+- **Custo:** o script consulta o cursor em intervalo fixo (polling). O intervalo é um parâmetro a medir na implementação.
 
 ## Abordagens consideradas
 
