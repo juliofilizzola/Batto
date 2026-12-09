@@ -21,12 +21,12 @@ constexpr std::string_view kCurrentFolder = ".";
 constexpr size_t kPathBufferSize = 4096;
 constexpr uintmax_t kCrashLogLimitBytes = 1024 * 1024;  // older entries are dropped once the log passes this size
 
-// The Exec value sits inside double quotes, so quotes and backslashes need a backslash in front.
+// The Exec value sits inside double quotes: " \\ $ and ` need a backslash in front (desktop entry spec).
 std::string EscapeExecPath(const std::string& path) {
     std::string out;
     out.reserve(path.size());
     for (char c : path) {
-        if (c == '"' || c == '\\') out += '\\';
+        if (c == '"' || c == '\\' || c == '$' || c == '`') out += '\\';
         out += c;
     }
     return out;
