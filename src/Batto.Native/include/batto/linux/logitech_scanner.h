@@ -1,4 +1,5 @@
 #pragma once
+#include <atomic>
 #include <chrono>
 #include <cstdint>
 #include <map>
@@ -43,6 +44,9 @@ public:
     std::vector<LogitechSlot> Discover();
     std::optional<int> ReadBattery(const std::string& id);
 
+    // Asks a running Discover or ReadBattery to stop between receiver requests. Used when the app quits.
+    void RequestStop() { stop_ = true; }
+
     static bool IsLogitechId(const std::string& id);
 
 private:
@@ -58,6 +62,7 @@ private:
     std::map<int, std::string> workingPathByReceiver_;
     std::chrono::steady_clock::time_point lastFullScan_{};
     bool scannedOnce_ = false;
+    std::atomic<bool> stop_{false};
 };
 
 }  // namespace batto::lx
