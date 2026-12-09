@@ -50,9 +50,29 @@ void TestRepeatingReplacesPrevious() {
     CHECK(second == 2);
 }
 
+void TestScheduleOnceFiresOnce() {
+    EventLoop loop;
+    int count = 0;
+    loop.ScheduleOnce(std::chrono::milliseconds(5), [&] { ++count; });
+    loop.SetRepeating(std::chrono::milliseconds(40), [&loop] { loop.Quit(0); });
+    loop.Run();
+    CHECK(count == 1);
+}
+
+void TestScheduleOnceAfterQuitIsSafe() {
+    EventLoop loop;
+    int count = 0;
+    loop.ScheduleOnce(std::chrono::milliseconds(1000), [&] { ++count; });
+    loop.SetRepeating(std::chrono::milliseconds(5), [&loop] { loop.Quit(0); });
+    loop.Run();
+    CHECK(count == 0);  // the loop quit first; the pending callback never runs
+}
+
 }  // namespace
 
 void RunLoopTests() {
+    TestScheduleOnceFiresOnce();
+    TestScheduleOnceAfterQuitIsSafe();
     TestPostFromWorkerRunsOnLoopThread();
     TestRepeatingTimer();
     TestRepeatingReplacesPrevious();
