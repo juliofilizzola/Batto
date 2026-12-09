@@ -45,6 +45,7 @@ void TestAutostartEntry() {
           std::string::npos);
     // Quotes and backslashes are escaped.
     CHECK(BuildAutostartEntry("/o/\"q\"\\b").find("Exec=\"/o/\\\"q\\\"\\\\b\" --minimized") != std::string::npos);
+    CHECK(BuildAutostartEntry("/o/$HOME`x`").find("Exec=\"/o/\\$HOME\\`x\\`\" --minimized") != std::string::npos);
 }
 
 void TestAutostartToggle() {
