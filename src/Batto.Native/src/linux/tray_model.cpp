@@ -128,17 +128,4 @@ MenuItem TrayMenu::Build(bool autostartEnabled) {
     return root;
 }
 
-std::string BuildTooltip(const std::vector<const DeviceInfo*>& devices) {
-    if (devices.empty()) return "Nenhum dispositivo conectado";
-
-    std::string text;
-    for (size_t i = 0; i < devices.size(); ++i) {
-        if (i > 0) text += '\n';
-        const DeviceInfo& d = *devices[i];
-        text += d.name + "  ";
-        text += d.batteryLevel ? std::to_string(*d.batteryLevel) + "%" : std::string("--");
-    }
-    return text;
-}
-
 }  // namespace batto::lx

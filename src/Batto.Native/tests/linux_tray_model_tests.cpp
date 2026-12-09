@@ -159,16 +159,6 @@ void TestActions() {
     CHECK(!menu.Activate(999999));
 }
 
-void TestTooltip() {
-    DeviceInfo fone = Device("bluez:AA", "Fone XM5", true);
-    fone.batteryLevel = 82;
-    DeviceInfo mouse = Device("bluez:BB", "Mouse MX", true);
-    std::vector<const DeviceInfo*> devices{&fone, &mouse};
-
-    CHECK(BuildTooltip(devices) == "Fone XM5  82%\nMouse MX  --");
-    CHECK(BuildTooltip({}) == "Nenhum dispositivo conectado");
-}
-
 void TestIdsNotReusedAfterRebuild() {
     Fixture f;
     int quits = 0;
@@ -192,6 +182,5 @@ void RunTrayModelTests() {
     TestEmptyMenu();
     TestMenuWithDevices();
     TestActions();
-    TestTooltip();
     TestIdsNotReusedAfterRebuild();
 }

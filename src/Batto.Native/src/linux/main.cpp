@@ -237,7 +237,7 @@ int RunApp(const std::string& configHome) {
 
         std::vector<IconPixmap> icons;
         for (int size : kTrayIconSizes) icons.push_back(RenderRing(devices, size));
-        service.Update(icons, BuildTooltip(monitor.DevicesForTray()));
+        service.Update(icons);
         if (card) card->SetRows(BuildFlyoutRows(monitor.DevicesForTray()));
     };
     monitor.SetChangedCallback(publishTray);
