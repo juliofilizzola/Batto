@@ -7,6 +7,7 @@
 #include "batto/battery.h"
 #include "batto/device_classifier.h"
 #include "batto/hidpp.h"
+#include "batto/json.h"
 #include "batto/presence.h"
 #include "batto/settings.h"
 #include "check.h"
@@ -94,6 +95,29 @@ void TestSettingsOutOfRangeNumbers() {
     CHECK(store.Settings().refreshIntervalSeconds == INT_MIN);
 }
 
+void TestJsonRejectsBrokenInput() {
+    CHECK(!json::Parse(R"({"Theme":)").has_value());          // truncated object
+    CHECK(!json::Parse(R"({"a": "\x"})").has_value());       // unknown escape
+    CHECK(!json::Parse(R"({} trailing)").has_value());        // garbage after the value
+    CHECK(!json::Parse(std::string(100, '[') + std::string(100, ']')).has_value());  // too deep
+    CHECK(json::Parse(R"({"a": [1, "b", null, true]})").has_value());
+}
+
+void TestBrokenSettingsFileLoadsDefaults() {
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::temp_directory_path() / "batto-settings-broken";
+    std::error_code ec;
+    fs::create_directories(folder, ec);
+    const std::string path = (folder / "settings.json").string();
+    {
+        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        out << R"({"Theme": "dark", "MaxTrayIcons": )";  // cut in the middle
+    }
+    SettingsStore store(path);
+    CHECK(store.Settings().theme == AppSettings{}.theme);
+    CHECK(store.Settings().maxTrayIcons == AppSettings{}.maxTrayIcons);
+}
+
 void RunCoreTests() {
     TestBatteryBands();
     TestClassifier();
@@ -101,4 +125,6 @@ void RunCoreTests() {
     TestPresenceGrace();
     TestSettingsPathFromEnv();
     TestSettingsOutOfRangeNumbers();
+    TestJsonRejectsBrokenInput();
+    TestBrokenSettingsFileLoadsDefaults();
 }
