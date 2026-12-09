@@ -13,7 +13,7 @@ $installDir = "$env:LOCALAPPDATA\Programs\Batto"
 $sourceExe = "$PSScriptRoot\..\publish\Batto.exe"
 
 if (-not (Test-Path $sourceExe)) {
-    Write-Error "O arquivo Batto.exe não foi encontrado em $sourceExe. Execute dotnet publish primeiro."
+    Write-Error "O arquivo Batto.exe não foi encontrado em $sourceExe. Compile o app antes (cmake --build src/Batto.Native/build)."
     exit 1
 }
 
