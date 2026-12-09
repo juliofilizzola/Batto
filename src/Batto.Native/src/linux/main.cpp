@@ -12,6 +12,8 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <filesystem>
+#include <fstream>
 #include <memory>
 #include <optional>
 #include <string>
@@ -21,6 +23,10 @@
 #include "batto/device_classifier.h"
 #include "batto/linux/bluez_model.h"
 #include "batto/linux/bluez_source.h"
+#include "batto/linux/flyout_model.h"
+#include "batto/linux/flyout_service.h"
+#include "batto/linux/flyout_window.h"
+#include "batto/linux/gtk_bridge.h"
 #include "batto/linux/logitech_scanner.h"
 #include "batto/linux/loop.h"
 #include "batto/linux/notifier.h"
@@ -38,13 +44,29 @@ namespace {
 constexpr const char* kInstanceName = "org.batto.Batto";
 constexpr const char* kProbeArgument = "--probe-bluez";
 constexpr auto kProbeDuration = std::chrono::seconds(10);
-constexpr int kTrayIconSizes[] = {16, 22, 24, 32, 48};
+constexpr int kTrayIconSizes[] = {16, 22, 24};
 constexpr int kMinTrayIcons = 1;
 constexpr int kMinRefreshSeconds = 1;
 
 std::string EnvOrEmpty(const char* name) {
     const char* value = std::getenv(name);
     return value ? value : "";
+}
+
+// Writes the devices the Plasma widget shows: $XDG_RUNTIME_DIR/batto/devices.json, replaced atomically.
+void WriteDevicesFile(const std::string& json) {
+    const std::string runtime = EnvOrEmpty("XDG_RUNTIME_DIR");
+    if (runtime.empty()) return;
+    const std::filesystem::path folder = std::filesystem::path(runtime) / "batto";
+    std::error_code ec;
+    std::filesystem::create_directories(folder, ec);
+    const std::filesystem::path temp = folder / "devices.json.tmp";
+    {
+        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        out << json;
+        if (!out) return;
+    }
+    std::filesystem::rename(temp, folder / "devices.json", ec);
 }
 
 // Debug aid: prints BlueZ devices for ten seconds and exits.
@@ -188,6 +210,43 @@ int RunApp(const std::string& configHome) {
     TrayMenu menu(monitor, actions);
     TrayService service(*sessionBus, menu, [&configHome] { return IsAutostartEnabled(configHome); });
 
+    // Card: GTK is started on the first open, so the daemon stays small until the card is used.
+    // Without a display the card is never created and the tray keeps working.
+    GtkBridge gtk(loop);
+    std::unique_ptr<FlyoutWindow> card;
+    std::unique_ptr<FlyoutService> flyout;
+    bool cardFailed = false;
+
+    auto ensureCard = [&]() -> bool {
+        if (card) return true;
+        if (cardFailed) return false;
+        if (!gtk.Init()) {
+            cardFailed = true;
+            std::fprintf(stderr, "batto: sem display; o cartão fica indisponível\n");
+            return false;
+        }
+        card = std::make_unique<FlyoutWindow>();
+        card->SetOnHover([&flyout](bool inside) { flyout->SetWindowHover(inside); });
+        card->SetOnEscape([&flyout] { flyout->Escape(); });
+        card->SetRows(BuildFlyoutRows(monitor.DevicesForTray()));
+        return true;
+    };
+
+    flyout = std::make_unique<FlyoutService>(loop, *sessionBus, [&](bool visible, int iconX, int panelTop) {
+        if (visible) {
+            if (!ensureCard()) return;
+            card->PlaceAbove(iconX, panelTop);
+            card->Show();
+        } else if (card) {
+            card->Hide();
+        }
+        if (card) gtk.SetPumping(visible);
+    });
+    service.SetOnActivate([&flyout](int x, int y) {
+        flyout->SetAnchor(x, y);
+        flyout->Toggle();
+    });
+
     // Ring and tooltip from the current devices. Called on every monitor change and once at start.
     auto publishTray = [&] {
         auto devices = monitor.DevicesForTray();
@@ -197,6 +256,9 @@ int RunApp(const std::string& configHome) {
         std::vector<IconPixmap> icons;
         for (int size : kTrayIconSizes) icons.push_back(RenderRing(devices, size));
         service.Update(icons, BuildTooltip(monitor.DevicesForTray()));
+        const auto rows = BuildFlyoutRows(monitor.DevicesForTray());
+        if (card) card->SetRows(rows);
+        WriteDevicesFile(FlyoutRowsToJson(rows));
     };
     monitor.SetChangedCallback(publishTray);
 
@@ -204,6 +266,7 @@ int RunApp(const std::string& configHome) {
         std::fprintf(stderr, "batto: could not export the tray item\n");
         return 1;
     }
+    if (!flyout->Start()) std::fprintf(stderr, "batto: could not export the flyout object\n");
     publishTray();
     if (bluez) bluez->Start();
     refreshAll();
