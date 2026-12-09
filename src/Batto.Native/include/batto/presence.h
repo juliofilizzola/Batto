@@ -4,7 +4,7 @@
 
 namespace batto {
 
-// A silent receiver slot stays connected for this long after its last reply. Port of LogitechPresence (C#).
+// A silent receiver slot stays connected for this long after its last reply.
 inline constexpr auto kPresenceGracePeriod = std::chrono::minutes(5);
 
 bool IsConsideredConnected(bool answeredNow,
