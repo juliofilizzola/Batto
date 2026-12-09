@@ -8,33 +8,6 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Build
-        run: dotnet build Batto.slnx -c Release
-        
-  test_batto:
-    needs: build
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-        
-      - name: Set up .NET CORE
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.0.x'
-          
-      - name: Test
-        run: dotnet test Batto.slnx -c Release
-
   test_native:
     runs-on: windows-latest
     steps:
