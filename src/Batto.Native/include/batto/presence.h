@@ -8,7 +8,7 @@ namespace batto {
 inline constexpr auto kPresenceGracePeriod = std::chrono::minutes(5);
 
 bool IsConsideredConnected(bool answeredNow,
-                           std::optional<std::chrono::system_clock::time_point> lastReply,
-                           std::chrono::system_clock::time_point now);
+                           std::optional<std::chrono::steady_clock::time_point> lastReply,
+                           std::chrono::steady_clock::time_point now);
 
 }  // namespace batto

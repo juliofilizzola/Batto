@@ -60,7 +60,7 @@ void TestHidppRequestAndReplies() {
 }
 
 void TestPresenceGrace() {
-    using clock = std::chrono::system_clock;
+    using clock = std::chrono::steady_clock;
     auto now = clock::now();
     CHECK(IsConsideredConnected(true, std::nullopt, now));
     CHECK(IsConsideredConnected(false, now - std::chrono::minutes(4), now));

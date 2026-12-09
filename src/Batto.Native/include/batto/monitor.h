@@ -29,7 +29,7 @@ public:
     // Battery answer for one device (null when the device did not answer).
     void ApplyQueryResult(const std::string& id, std::optional<BatteryReading> reading);
     // Logitech answers keep a grace period: a silent poll alone does not disconnect the device.
-    void ApplyLogitechResult(const std::string& id, std::optional<int> level, std::chrono::system_clock::time_point now);
+    void ApplyLogitechResult(const std::string& id, std::optional<int> level, std::chrono::steady_clock::time_point now);
 
     // Settings changes made by the user.
     void SetTrayVisibility(const std::string& id, bool visible);
