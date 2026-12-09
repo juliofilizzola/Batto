@@ -224,8 +224,16 @@ int RunApp(const std::string& configHome) {
         }
         if (card) gtk.SetPumping(visible);
     });
-    service.SetOnActivate([&flyout](int x, int y) {
+    // The last click position is restored, so the hover works right after a restart.
+    // It can be stale if the tray icons moved; the next click on the icon fixes it.
+    if (store.Settings().trayAnchorX >= 0 && store.Settings().trayAnchorY >= 0) {
+        flyout->SetAnchor(store.Settings().trayAnchorX, store.Settings().trayAnchorY);
+    }
+    service.SetOnActivate([&flyout, &store](int x, int y) {
         flyout->SetAnchor(x, y);
+        store.Mutable().trayAnchorX = x;
+        store.Mutable().trayAnchorY = y;
+        store.Save();
         flyout->Toggle();
     });
 
