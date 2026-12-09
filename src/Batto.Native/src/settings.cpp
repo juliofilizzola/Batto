@@ -13,7 +13,7 @@ namespace batto {
 namespace fs = std::filesystem;
 namespace {
 
-// PascalCase keys, as System.Text.Json writes them for the C# class.
+// PascalCase keys, as earlier versions wrote them.
 void Read(const json::Value& root, std::string_view key, bool& out) {
     if (auto* v = root.Find(key); v && v->IsBool()) out = std::get<bool>(v->data);
 }

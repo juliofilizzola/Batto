@@ -118,7 +118,7 @@ std::vector<const DeviceInfo*> DeviceMonitor::DevicesForTray() const {
     for (const auto* d : OrderedDevices()) {
         if (d->isTrayVisible && d->isConnected) list.push_back(d);
     }
-    // OrderedDevices sorts by name too; the tray orders by priority only, as in the C# version.
+    // OrderedDevices sorts by name too; the tray orders by priority only, as in earlier versions.
     std::stable_sort(list.begin(), list.end(),
                      [](const DeviceInfo* a, const DeviceInfo* b) { return a->priority > b->priority; });
     return list;

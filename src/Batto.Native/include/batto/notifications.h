@@ -14,7 +14,7 @@ struct NotificationPayload {
     bool isWarning = false;
 };
 
-// Port of NotificationManager (C#): one alert per low/critical episode, debounced connection changes.
+// One alert per low/critical episode, debounced connection changes.
 class NotificationManager {
 public:
     using Sink = std::function<void(const NotificationPayload&)>;

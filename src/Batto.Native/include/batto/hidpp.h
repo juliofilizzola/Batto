@@ -5,7 +5,7 @@
 #include <string>
 #include <array>
 
-// HID++ 2.0 long reports (20 bytes). Port of HidppProtocol (C#).
+// HID++ 2.0 long reports (20 bytes).
 namespace batto::hidpp {
 
 inline constexpr uint16_t kVendorId = 0x046D;
