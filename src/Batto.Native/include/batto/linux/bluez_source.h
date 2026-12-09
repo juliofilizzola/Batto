@@ -16,7 +16,7 @@ struct sd_bus_error;
 
 namespace batto::lx {
 
-// Paired BlueZ devices as core devices, from the system bus. Port of BlueZDeviceSource and BlueZBatteryReader (C#).
+// Paired BlueZ devices as core devices, from the system bus.
 // Must run on the loop thread. Destroy it before the Bus it was started on.
 class BluezSource {
 public:

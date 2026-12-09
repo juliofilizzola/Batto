@@ -7,7 +7,7 @@
 
 namespace batto::win {
 
-// Ring of one segment per device, drawn with GDI+. Port of IconGenerator.RenderSummaryBitmap (C#).
+// Ring of one segment per device, drawn with GDI+.
 // `hdc` is the target device context; `x`, `y`, `size` are in device pixels.
 void DrawSummaryRing(HDC hdc, int x, int y, int size, const std::vector<const DeviceInfo*>& devices);
 

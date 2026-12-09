@@ -12,9 +12,9 @@
 
 namespace batto::lx {
 
-// Core ids for BlueZ devices. Same format as the C# BlueZIds, so saved preferences keep matching.
+// Core ids for BlueZ devices. Same id format as earlier versions, so saved preferences keep matching.
 inline constexpr std::string_view kBluezIdPrefix = "bluez:";
-// Source label shown with a BlueZ battery value. Same text as the C# BlueZNames.BatterySourceLabel.
+// Source label shown with a BlueZ battery value. 
 inline constexpr std::string_view kBluezBatterySource = "BlueZ (Battery1)";
 
 std::string DeviceIdFor(std::string_view address);  // "bluez:" + address in upper case

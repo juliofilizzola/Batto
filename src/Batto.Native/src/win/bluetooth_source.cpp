@@ -50,7 +50,7 @@ winrt::Windows::Foundation::Collections::IIterable<winrt::hstring> RequiredPrope
     return winrt::single_threaded_vector<winrt::hstring>(std::vector<winrt::hstring>(RequiredProperties())).GetView();
 }
 
-// Converts any numeric or string property value to a percent, as ParseBatteryValue does in C#.
+// Converts any numeric or string property value to a percent,.
 std::optional<int> ToLevel(const winrt::Windows::Foundation::IInspectable& value) {
     auto pv = value.try_as<Foundation::IPropertyValue>();
     if (!pv) return std::nullopt;
@@ -204,7 +204,7 @@ void BluetoothSource::Start() {
         watcher.Start();
     };
 
-    // BLE association endpoints, then classic paired devices (as the C# BluetoothManager does)
+    // BLE association endpoints, then classic paired devices (as earlier versions do)
     addWatcher(kBleAepSelector, Enum::DeviceInformationKind::AssociationEndpoint);
     addWatcher(Ble::BluetoothDevice::GetDeviceSelectorFromPairingState(true), Enum::DeviceInformationKind::Device);
 }

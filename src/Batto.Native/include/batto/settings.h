@@ -8,7 +8,7 @@
 
 namespace batto {
 
-// Per-device choices. Field names match the C# settings.json so existing files keep working.
+// Per-device choices. Field names match the settings.json written by earlier versions, so existing files keep working.
 struct DevicePreference {
     bool isVisibleInTray = true;
     int priority = 0;

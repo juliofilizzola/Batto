@@ -11,7 +11,7 @@ Report BuildRequest(uint8_t deviceIndex, uint8_t featureIndex, uint8_t function,
     report[1] = deviceIndex;
     report[2] = featureIndex;
     report[3] = static_cast<uint8_t>((function << 4) | kSoftwareId);
-    // Parameters beyond the 16 payload bytes are dropped, as in the C# version.
+    // Parameters beyond the 16 payload bytes are dropped, as in earlier versions.
     size_t count = std::min(parameters.size(), kLongReportLength - 4);
     std::copy_n(parameters.begin(), count, report.begin() + 4);
     return report;

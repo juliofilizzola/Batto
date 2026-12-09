@@ -11,7 +11,7 @@
 namespace batto::win {
 
 // Windows Bluetooth side: DeviceWatcher events, PnP battery properties and GATT Battery Service (0x180F).
-// Port of BluetoothManager, PnpBatteryReader, GattBatteryReader and WindowsBatteryReader (C#).
+// Bluetooth discovery and battery readers for Windows (PnP and GATT).
 // Callbacks run on the UI thread: they are handed to `post`, which must be thread-safe.
 class BluetoothSource {
 public:
@@ -41,7 +41,7 @@ public:
     // Drops the GATT connection of a device that was removed or is no longer used.
     void Forget(const std::string& id);
 
-    // Address helpers (port of the C# regexes), exposed for tests.
+    // Address helpers, exposed for tests.
     static std::optional<std::string> ExtractClassicAddress(const std::string& id);
     static std::optional<std::string> ExtractLeAddress(const std::string& id);
     static std::optional<std::string> ExtractServiceNodeAddress(const std::string& nodeId);
