@@ -1,6 +1,8 @@
 #include "batto/settings.h"
 
 #include <cctype>
+#include <climits>
+#include <cmath>
 #include <cstdlib>
 #include <cstdio>
 #include <filesystem>
@@ -13,19 +15,27 @@ namespace batto {
 namespace fs = std::filesystem;
 namespace {
 
+// Converts a JSON number to int without undefined behavior: out-of-range and NaN values are clamped or zeroed.
+int ToInt(double n) {
+    if (std::isnan(n)) return 0;
+    if (n <= static_cast<double>(INT_MIN)) return INT_MIN;
+    if (n >= static_cast<double>(INT_MAX)) return INT_MAX;
+    return static_cast<int>(n);
+}
+
 // PascalCase keys, as earlier versions wrote them.
 void Read(const json::Value& root, std::string_view key, bool& out) {
     if (auto* v = root.Find(key); v && v->IsBool()) out = std::get<bool>(v->data);
 }
 void Read(const json::Value& root, std::string_view key, int& out) {
-    if (auto* v = root.Find(key); v && v->IsNumber()) out = static_cast<int>(std::get<double>(v->data));
+    if (auto* v = root.Find(key); v && v->IsNumber()) out = ToInt(std::get<double>(v->data));
 }
 void Read(const json::Value& root, std::string_view key, std::string& out) {
     if (auto* v = root.Find(key); v && v->IsString()) out = std::get<std::string>(v->data);
 }
 
 DeviceType ToDeviceType(double n) {
-    int i = static_cast<int>(n);
+    int i = ToInt(n);
     return (i >= 0 && i <= static_cast<int>(DeviceType::Pen)) ? static_cast<DeviceType>(i) : DeviceType::Generic;
 }
 
@@ -94,7 +104,7 @@ void SettingsStore::Load() {
             if (!value.IsObject()) continue;
             DevicePreference p;
             if (auto* v = value.Find("IsVisibleInTray"); v && v->IsBool()) p.isVisibleInTray = std::get<bool>(v->data);
-            if (auto* v = value.Find("Priority"); v && v->IsNumber()) p.priority = static_cast<int>(std::get<double>(v->data));
+            if (auto* v = value.Find("Priority"); v && v->IsNumber()) p.priority = ToInt(std::get<double>(v->data));
             if (auto* v = value.Find("CustomDisplayName"); v && v->IsString()) p.customDisplayName = std::get<std::string>(v->data);
             if (auto* v = value.Find("TypeOverride"); v && v->IsNumber()) p.typeOverride = ToDeviceType(std::get<double>(v->data));
             s.devicePreferences[id] = p;
