@@ -116,6 +116,8 @@ void SettingsStore::Load() {
     Read(*root, "Theme", s.theme);
     Read(*root, "UseWindowsTransparency", s.useWindowsTransparency);
     Read(*root, "SurfaceTransparency", s.surfaceTransparency);
+    Read(*root, "TrayAnchorX", s.trayAnchorX);
+    Read(*root, "TrayAnchorY", s.trayAnchorY);
 
     if (auto* prefs = root->Find("DevicePreferences"); prefs && prefs->IsObject()) {
         for (const auto& [id, value] : std::get<json::Object>(prefs->data)) {
@@ -155,6 +157,8 @@ bool SettingsStore::Save() const {
     root.emplace_back("Theme", Str(s.theme));
     root.emplace_back("UseWindowsTransparency", Bool(s.useWindowsTransparency));
     root.emplace_back("SurfaceTransparency", Num(s.surfaceTransparency));
+    root.emplace_back("TrayAnchorX", Num(s.trayAnchorX));
+    root.emplace_back("TrayAnchorY", Num(s.trayAnchorY));
     root.emplace_back("DevicePreferences", json::Value{prefs});
 
     std::error_code ec;
