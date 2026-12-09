@@ -46,7 +46,7 @@ constexpr const char* kProbeArgument = "--probe-bluez";
 constexpr auto kProbeDuration = std::chrono::seconds(10);
 constexpr int kTrayIconSizes[] = {16, 22, 24};
 constexpr int kMinTrayIcons = 1;
-constexpr int kMinRefreshSeconds = 1;
+constexpr int kMinRefreshSeconds = 15;  // same floor as Windows: each refresh reopens the Logitech receivers
 
 std::string EnvOrEmpty(const char* name) {
     const char* value = std::getenv(name);
