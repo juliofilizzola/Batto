@@ -3,6 +3,7 @@ project(BattoNative CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Static CRT: the exe runs on a clean Windows without the VC++ redistributable.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -21,6 +22,8 @@ add_library(batto_core STATIC
 target_include_directories(batto_core PUBLIC include)
 if(MSVC)
     target_compile_options(batto_core PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(batto_core PRIVATE -Wall -Wextra)
 endif()
 
 # Windows platform layer (Win32 + C++/WinRT). Not part of the pure core tests.
@@ -56,5 +59,47 @@ add_executable(batto_core_tests tests/main.cpp tests/core_tests.cpp tests/monito
 target_link_libraries(batto_core_tests PRIVATE batto_core)
 if(MSVC)
     target_compile_options(batto_core_tests PRIVATE /W4 /permissive- /utf-8)
+else()
+    target_compile_options(batto_core_tests PRIVATE -Wall)
 endif()
 add_test(NAME core COMMAND batto_core_tests)
+
+# Linux platform layer: BlueZ over sd-bus, StatusNotifierItem, hidraw. Built only on Linux.
+if(UNIX AND NOT APPLE)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(SYSTEMD REQUIRED IMPORTED_TARGET libsystemd)
+
+    add_library(batto_linux STATIC
+        src/linux/system.cpp
+        src/linux/bluez_model.cpp
+        src/linux/loop.cpp
+        src/linux/bluez_source.cpp
+        src/linux/logitech_scanner.cpp
+        src/linux/ring_raster.cpp
+        src/linux/tray_model.cpp
+        src/linux/tray_service.cpp
+        src/linux/notifier.cpp
+    )
+    target_include_directories(batto_linux PUBLIC include)
+    target_link_libraries(batto_linux PUBLIC batto_core PkgConfig::SYSTEMD)
+    target_compile_options(batto_linux PRIVATE -Wall -Wextra)
+
+    add_executable(batto_linux_tests
+        tests/linux_main.cpp
+        tests/linux_system_tests.cpp
+        tests/linux_bluez_model_tests.cpp
+        tests/linux_loop_tests.cpp
+        tests/linux_logitech_tests.cpp
+        tests/linux_ring_raster_tests.cpp
+        tests/linux_tray_model_tests.cpp
+        tests/linux_dbusmenu_label_tests.cpp
+        tests/linux_notifier_tests.cpp
+    )
+    target_link_libraries(batto_linux_tests PRIVATE batto_linux)
+    target_compile_options(batto_linux_tests PRIVATE -Wall)
+    add_test(NAME linux COMMAND batto_linux_tests)
+
+    add_executable(batto src/linux/main.cpp)
+    target_link_libraries(batto PRIVATE batto_linux)
+    target_compile_options(batto PRIVATE -Wall -Wextra)
+endif()
