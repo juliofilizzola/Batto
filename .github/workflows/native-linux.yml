@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Install build tools and libsystemd headers
-        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build pkg-config libsystemd-dev
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build pkg-config libsystemd-dev libgtk-4-dev libgtk4-layer-shell-dev
 
       - name: Configure
         run: cmake -S src/Batto.Native -B src/Batto.Native/build -G Ninja -DCMAKE_BUILD_TYPE=Release
