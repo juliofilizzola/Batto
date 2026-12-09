@@ -48,7 +48,4 @@ private:
     int nextId_ = 1;
 };
 
-// Tooltip text: one "Name  NN%" line per device, "--" when there is no reading.
-std::string BuildTooltip(const std::vector<const DeviceInfo*>& devices);
-
 }  // namespace batto::lx
