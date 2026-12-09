@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <memory>
 #include <set>
 #include <span>
@@ -235,6 +236,10 @@ std::vector<LogitechSlot> LogitechScanner::Discover() {
                 std::string name = ReadDeviceName(*session, index).value_or(std::string(kDefaultDeviceName));
                 slots_[id] = SlotInfo{pid, index, name, batteryFeature};
             }
+        }
+        // Slots of receivers that are no longer plugged in are forgotten, so the map does not grow forever.
+        for (auto it = slots_.begin(); it != slots_.end();) {
+            it = pids.count(it->second.receiverPid) ? std::next(it) : slots_.erase(it);
         }
         lastFullScan_ = now;
         scannedOnce_ = true;
