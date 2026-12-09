@@ -1,3 +1,5 @@
+> **Status:** o port foi feito em C++ nativo (`src/Batto.Native/src/linux`). Este guia é o histórico da análise inicial; o desenho atual está em [`docs/superpowers/specs/2026-12-09-linux-native-port-design.md`](superpowers/specs/2026-12-09-linux-native-port-design.md).
+
 # Batto para Linux: guia de port
 
 Este documento descreve como portar o **Batto** (monitor de bateria Bluetooth na bandeja) do Windows para Linux. Foi escrito para ser lido por quem vai implementar o port, humano ou agente, sem acesso ao histórico da conversa.
