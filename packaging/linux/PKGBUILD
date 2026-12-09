@@ -29,6 +29,6 @@ check() {
 package() {
     install -Dm755 "$srcdir/build/batto" "$pkgdir/usr/bin/batto"
     install -Dm644 "$_root/packaging/linux/batto.desktop" "$pkgdir/usr/share/applications/batto.desktop"
-    install -Dm644 "$_root/src/Batto.Linux/Assets/batto.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/batto.png"
+    install -Dm644 "$_root/packaging/linux/batto.png" "$pkgdir/usr/share/icons/hicolor/256x256/apps/batto.png"
     install -Dm644 "$_root/packaging/linux/70-batto-logitech.rules" "$pkgdir/usr/lib/udev/rules.d/70-batto-logitech.rules"
 }
