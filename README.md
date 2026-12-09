@@ -115,7 +115,7 @@ Ou diretamente pelo menu **Configurações do Windows > Aplicativos > Aplicativo
 
 O app Linux é nativo em C++ (CMake e sd-bus), sem .NET e sem janela. O ícone da bandeja mostra o anel de bateria, o tooltip lista os dispositivos conectados com o nível, e o menu tem os submenus **Dispositivos** e **Dispositivos ocultos**. Usa BlueZ (D-Bus), StatusNotifierItem e o protocolo HID++ dos receptores Logitech.
 
-Requisitos: BlueZ 5.56 ou superior, um host de bandeja SNI (KDE Plasma, Waybar; no GNOME, a extensão AppIndicator). Para receptores Logitech, a regra udev.
+Requisitos: BlueZ 5.56 ou superior, um host de bandeja SNI (KDE Plasma, Waybar; no GNOME, a extensão AppIndicator), GTK 4 e `gtk4-layer-shell` (cartão do ícone). Para receptores Logitech, a regra udev.
 
 ### Instalação por usuário
 ```bash
@@ -124,17 +124,19 @@ scripts/linux/install.sh               # instala em ~/.local (binário, atalho e
 scripts/linux/install.sh --with-udev   # também instala a regra udev do receptor Logitech (sudo)
 scripts/linux/uninstall.sh             # remove a instalação; --purge remove também as configurações
 ```
-Para compilar: cmake 3.25 ou superior, ninja, g++ com C++20, pkg-config e os headers do libsystemd.
+Para compilar: cmake 3.25 ou superior, ninja, g++ com C++20, pkg-config, os headers do libsystemd, do GTK 4 e do `gtk4-layer-shell`. No Debian/Ubuntu: `libsystemd-dev libgtk-4-dev libgtk4-layer-shell-dev`. No Arch: `systemd gtk4 gtk4-layer-shell`.
 
 ### Arch / Garuda (pacote local)
 ```bash
 cd packaging/linux && makepkg -si
 ```
-O pacote depende só de `bluez` e `systemd-libs`. Não há .NET nem bibliotecas gráficas.
+O pacote depende de `bluez`, `systemd-libs`, `gtk4` e `gtk4-layer-shell`. Não há .NET.
 
-### Menu e tooltip
-- **Tooltip:** uma linha por dispositivo conectado e visível, com a bateria.
-- **Menu:** Atualizar Todos os Dispositivos, Iniciar com a sessão, Dispositivos (por dispositivo: Mostrar no tray e Tipo), Dispositivos ocultos (Mostrar dispositivo), Sair do Batto.
+### Clique, cartão e menu
+- **Clique esquerdo no ícone:** abre ou fecha o cartão com os dispositivos conectados e visíveis, com anel, nome e percentual. O cartão fica acima da barra, no monitor do ícone.
+- **Passar o mouse no ícone:** abre o cartão. O hover depende do script do KWin em `packaging/kwin/batto-hover`, que ainda não é instalado automaticamente. Sem ele, o clique continua funcionando.
+- **Clique direito:** mostra o menu: Atualizar Todos os Dispositivos, Iniciar com a sessão, Dispositivos (por dispositivo: Mostrar no tray e Tipo), Dispositivos ocultos (Mostrar dispositivo), Sair do Batto.
+- O tooltip nativo da bandeja foi desativado; o cartão substitui ele.
 - A prioridade não aparece no menu; ela fica no `settings.json`.
 
 ### Desenvolvimento
