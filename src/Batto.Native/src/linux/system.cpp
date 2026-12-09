@@ -2,6 +2,8 @@
 
 #include <unistd.h>
 
+#include <fcntl.h>
+
 #include <ctime>
 #include <filesystem>
 #include <fstream>
@@ -67,10 +69,22 @@ bool SetAutostart(bool enabled, const std::string& exePath, const std::string& c
     fs::create_directories(entry.parent_path(), ec);
     if (ec) return false;
 
-    std::ofstream out(entry, std::ios::binary | std::ios::trunc);
-    if (!out) return false;
-    out << BuildAutostartEntry(exePath);
-    return static_cast<bool>(out);
+    // Temp file, flush, then rename: a crash never leaves an empty or half-written entry.
+    const fs::path temp = entry.string() + ".tmp";
+    {
+        std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+        if (!out) return false;
+        out << BuildAutostartEntry(exePath);
+        out.flush();
+        if (!out) return false;
+    }
+    const int fd = ::open(temp.c_str(), O_RDONLY);
+    if (fd < 0) return false;
+    const bool synced = ::fsync(fd) == 0;
+    ::close(fd);
+    if (!synced) return false;
+    fs::rename(temp, entry, ec);
+    return !ec;
 }
 
 std::string ExecutablePath() {
