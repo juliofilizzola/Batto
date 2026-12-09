@@ -72,6 +72,7 @@ src/Batto.Core/          # Núcleo multiplataforma (net10.0, sem WPF nem WinRT)
 └── CrashLogger.cs
 
 src/Batto.Native/        # App Windows (C++ Win32, WinRT para Bluetooth) — tray, flyout e janela
+├── src/linux/           # App Linux (C++, sd-bus): BlueZ, StatusNotifierItem, hidraw, notificações
 
 src/Batto.Linux/         # App Linux (Avalonia) — implementa as mesmas interfaces da Core
 ├── Bluez/               # BlueZ via D-Bus
@@ -139,30 +140,43 @@ Ou diretamente pelo menu **Configurações do Windows > Aplicativos > Aplicativo
 
 ## 🐧 Linux (Garuda, Arch, Ubuntu)
 
-O port Linux usa BlueZ (D-Bus), StatusNotifierItem (KDE Plasma e outros hosts SNI) e Avalonia. Requisitos: BlueZ 5.56 ou superior, e um host de bandeja SNI (KDE Plasma, Waybar; no GNOME, a extensão AppIndicator).
+O app Linux é nativo em C++ (CMake e sd-bus), sem .NET e sem janela. O ícone da bandeja mostra o anel de bateria, o tooltip lista os dispositivos conectados com o nível, e o menu tem os submenus **Dispositivos** e **Dispositivos ocultos**. Usa BlueZ (D-Bus), StatusNotifierItem e o protocolo HID++ dos receptores Logitech.
 
-### Instalação por usuário (qualquer distro com .NET 10 SDK)
+Requisitos: BlueZ 5.56 ou superior, um host de bandeja SNI (KDE Plasma, Waybar; no GNOME, a extensão AppIndicator). Para receptores Logitech, a regra udev.
+
+### Instalação por usuário
 ```bash
-scripts/linux/build.sh                 # gera publish/linux-x64/batto (executável único)
+scripts/linux/build.sh                 # compila com CMake, roda os testes e gera publish/linux-x64/batto
 scripts/linux/install.sh               # instala em ~/.local (binário, atalho e ícone)
 scripts/linux/install.sh --with-udev   # também instala a regra udev do receptor Logitech (sudo)
 scripts/linux/uninstall.sh             # remove a instalação; --purge remove também as configurações
 ```
-O executável é autocontido: a máquina de destino não precisa do .NET instalado.
+Para compilar: cmake 3.25 ou superior, ninja, g++ com C++20, pkg-config e os headers do libsystemd.
 
 ### Arch / Garuda (pacote local)
 ```bash
 cd packaging/linux && makepkg -si
 ```
-O `PKGBUILD` compila a partir deste checkout e instala em `/usr/bin/batto`, com atalho, ícone e regra udev em `/usr/lib/udev/rules.d/`.
+O pacote depende só de `bluez` e `systemd-libs`. Não há .NET nem bibliotecas gráficas.
 
-### Tema e transparência
-Na aba **Configurações** é possível escolher o tema (seguir o sistema, claro ou escuro) e ligar a janela transparente, com controle do nível. A transparência real exige um compositor ativo (KDE/KWin, Mutter, Sway, Hyprland ou X11 com compositor). Detalhes em [`docs/linux-port.md`](docs/linux-port.md).
+### Menu e tooltip
+- **Tooltip:** uma linha por dispositivo conectado e visível, com a bateria.
+- **Menu:** Atualizar Todos os Dispositivos, Iniciar com a sessão, Dispositivos (por dispositivo: Mostrar no tray e Tipo), Dispositivos ocultos (Mostrar dispositivo), Sair do Batto.
+- A prioridade não aparece no menu; ela fica no `settings.json`.
 
 ### Desenvolvimento
-Abra `src/Batto.Linux/Batto.Linux.csproj` no Rider ou no Visual Studio Code. Diagnóstico sem interface: `batto --probe-bluez` (lista dispositivos e bateria) e `batto --probe-notify` (envia uma notificação de teste).
+```bash
+cmake -S src/Batto.Native -B src/Batto.Native/build -G Ninja
+cmake --build src/Batto.Native/build
+ctest --test-dir src/Batto.Native/build --output-on-failure
+src/Batto.Native/build/batto --probe-bluez   # 10 s listando dispositivos e bateria
+scripts/linux/measure-rss.sh <pid>           # memória residente de um processo em execução
+```
 
----
+### Migração
+O app C#/Avalonia (`src/Batto.Linux`) continua no repositório até o port nativo atingir paridade; a remoção acontece em PR separado. Os dois usam o mesmo `settings.json`.
+
+**Não rode os dois ao mesmo tempo.** Ambos reivindicam o nome `org.batto.Batto` no barramento de sessão, e o segundo a abrir sai com a mensagem de instância já em execução.
 
 ## 📌 Ícones Fora do Menu Oculto (Windows 11)
 

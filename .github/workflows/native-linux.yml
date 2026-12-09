@@ -1,0 +1,27 @@
+name: native Linux
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install build tools and libsystemd headers
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build pkg-config libsystemd-dev libgtk-4-dev libgtk4-layer-shell-dev
+
+      - name: Configure
+        run: cmake -S src/Batto.Native -B src/Batto.Native/build -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build src/Batto.Native/build
+
+      - name: Test
+        run: ctest --test-dir src/Batto.Native/build --output-on-failure

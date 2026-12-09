@@ -1,24 +1,29 @@
 #!/usr/bin/env bash
-# Builds the Linux app as one self-contained executable (no .NET needed on the target machine).
-# Output: publish/linux-x64/batto. Requires the .NET 10 SDK; set DOTNET to its path if it is not on PATH.
+# Builds the native Linux app (C++, CMake) and copies the executable to publish/linux-x64/batto.
+# Needs cmake (3.25+), ninja, a C++20 compiler, pkg-config and libsystemd development files.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-DOTNET_BIN="${DOTNET:-dotnet}"
+NATIVE="${ROOT}/src/Batto.Native"
+BUILD="${NATIVE}/build/linux"
 OUT="${ROOT}/publish/linux-x64"
 
-if ! command -v "$DOTNET_BIN" >/dev/null 2>&1; then
-    echo "error: .NET SDK not found. Install dotnet-sdk 10 or set DOTNET=/path/to/dotnet." >&2
-    exit 1
-fi
+for tool in cmake ninja pkg-config; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        echo "error: ${tool} not found. Install it and run the build again." >&2
+        exit 1
+    fi
+done
 
-echo ">>> Publishing Batto for linux-x64 into ${OUT}"
-"$DOTNET_BIN" publish "${ROOT}/src/Batto.Linux/Batto.Linux.csproj" \
-    -c Release \
-    -r linux-x64 \
-    --self-contained true \
-    -p:PublishSingleFile=true \
-    -p:IncludeNativeLibrariesForSelfExtract=true \
-    -o "$OUT"
+echo ">>> Configuring ${BUILD}"
+cmake -S "$NATIVE" -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release
 
+echo ">>> Building"
+cmake --build "$BUILD"
+
+echo ">>> Testing"
+ctest --test-dir "$BUILD" --output-on-failure
+
+mkdir -p "$OUT"
+install -m755 "${BUILD}/batto" "${OUT}/batto"
 echo ">>> Done: ${OUT}/batto"

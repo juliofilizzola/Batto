@@ -5,6 +5,7 @@
 #include "batto/device_classifier.h"
 #include "batto/hidpp.h"
 #include "batto/presence.h"
+#include "batto/settings.h"
 #include "check.h"
 
 using namespace batto;
@@ -69,9 +70,16 @@ void TestPresenceGrace() {
 
 }  // namespace
 
+void TestSettingsPathFromEnv() {
+    CHECK(SettingsStore::PathFromEnv("/cfg", "/home/u") == "/cfg/Batto/settings.json");
+    CHECK(SettingsStore::PathFromEnv("", "/home/u") == "/home/u/.config/Batto/settings.json");
+    CHECK(SettingsStore::PathFromEnv("", "") == "./Batto/settings.json");
+}
+
 void RunCoreTests() {
     TestBatteryBands();
     TestClassifier();
     TestHidppRequestAndReplies();
     TestPresenceGrace();
+    TestSettingsPathFromEnv();
 }

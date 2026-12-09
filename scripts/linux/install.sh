@@ -65,4 +65,4 @@ if (( START )); then
     echo ">>> Starting Batto"
     nohup "${BIN_DIR}/batto" --minimized >/dev/null 2>&1 &
 fi
-echo ">>> Install finished. To start with the session, use 'Iniciar com o sistema' in the Batto settings."
+echo ">>> Install finished. To start with the session, use the \"Iniciar com a sessão\" item in the Batto tray menu."

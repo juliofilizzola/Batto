@@ -1,0 +1,12 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Batto" }],
+        "Description": "Abre o cartão do Batto quando o cursor passa pela bandeja e o posiciona acima do painel.",
+        "Id": "batto-hover",
+        "License": "MIT",
+        "Name": "Batto hover",
+        "Version": "1.0"
+    },
+    "KPackageStructure": "KWin/Script",
+    "X-Plasma-API": "javascript"
+}
