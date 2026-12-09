@@ -7,7 +7,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SOURCE_BIN="${ROOT}/publish/linux-x64/batto"
-ICON_SOURCE="${ROOT}/src/Batto.Linux/Assets/batto.png"
+ICON_SOURCE="${ROOT}/packaging/linux/batto.png"
 DESKTOP_SOURCE="${ROOT}/packaging/linux/batto.desktop"
 UDEV_SOURCE="${ROOT}/packaging/linux/70-batto-logitech.rules"
 
