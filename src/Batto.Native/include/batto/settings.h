@@ -29,6 +29,9 @@ struct AppSettings {
     std::string theme = "System";
     bool useWindowsTransparency = false;
     int surfaceTransparency = 30;
+    // Linux: where the Batto tray icon was last clicked (-1 = never). Kept so the hover works after a restart.
+    int trayAnchorX = -1;
+    int trayAnchorY = -1;
     std::map<std::string, DevicePreference> devicePreferences;  // keyed by device id, case-insensitive
 };
 

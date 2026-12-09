@@ -118,6 +118,24 @@ void TestBrokenSettingsFileLoadsDefaults() {
     CHECK(store.Settings().maxTrayIcons == AppSettings{}.maxTrayIcons);
 }
 
+void TestTrayAnchorRoundTrip() {
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::temp_directory_path() / "batto-settings-anchor";
+    std::error_code ec;
+    fs::create_directories(folder, ec);
+    const std::string path = (folder / "settings.json").string();
+    CHECK(AppSettings{}.trayAnchorX == -1);  // never clicked
+    {
+        SettingsStore store(path);
+        store.Mutable().trayAnchorX = 2916;
+        store.Mutable().trayAnchorY = 1009;
+        CHECK(store.Save());
+    }
+    SettingsStore reloaded(path);
+    CHECK(reloaded.Settings().trayAnchorX == 2916);
+    CHECK(reloaded.Settings().trayAnchorY == 1009);
+}
+
 void RunCoreTests() {
     TestBatteryBands();
     TestClassifier();
@@ -127,4 +145,5 @@ void RunCoreTests() {
     TestSettingsOutOfRangeNumbers();
     TestJsonRejectsBrokenInput();
     TestBrokenSettingsFileLoadsDefaults();
+    TestTrayAnchorRoundTrip();
 }
