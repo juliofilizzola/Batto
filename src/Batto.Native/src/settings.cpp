@@ -8,6 +8,10 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#ifndef _WIN32
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 
 #include "batto/json.h"
 
@@ -37,6 +41,20 @@ void Read(const json::Value& root, std::string_view key, std::string& out) {
 DeviceType ToDeviceType(double n) {
     int i = ToInt(n);
     return (i >= 0 && i <= static_cast<int>(DeviceType::Pen)) ? static_cast<DeviceType>(i) : DeviceType::Generic;
+}
+
+// Forces the bytes of a file to disk, so a power cut after the rename cannot leave an empty file.
+bool FlushToDisk(const fs::path& file) {
+#ifdef _WIN32
+    static_cast<void>(file);
+    return true;  // the Windows build keeps its own writer
+#else
+    const int fd = ::open(file.c_str(), O_RDONLY);
+    if (fd < 0) return false;
+    const bool synced = ::fsync(fd) == 0;
+    ::close(fd);
+    return synced;
+#endif
 }
 
 json::Value Num(double d) { return json::Value{d}; }
@@ -151,6 +169,7 @@ bool SettingsStore::Save() const {
         out.flush();
         if (!out) return false;
     }
+    if (!FlushToDisk(tmp)) return false;
     fs::rename(tmp, path_, ec);
     return !ec;
 }
