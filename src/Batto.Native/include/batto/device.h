@@ -7,7 +7,7 @@
 
 namespace batto {
 
-using Clock = std::chrono::system_clock;
+using Clock = std::chrono::steady_clock;  // never jumps with NTP or manual clock changes
 
 // One paired device as the tray and the window see it. Device model without the UI parts.
 struct DeviceInfo {
