@@ -8,7 +8,7 @@ pkgdesc="Monitor de bateria Bluetooth na bandeja (BlueZ, StatusNotifierItem)"
 arch=('x86_64')
 url="https://github.com/juliofilizzola/Batto"
 license=('MIT')
-depends=('bluez' 'systemd-libs')
+depends=('bluez' 'systemd-libs' 'gtk4' 'gtk4-layer-shell')
 # systemd provides the libsystemd headers and its pkg-config file for the build.
 makedepends=('cmake' 'ninja' 'gcc' 'pkgconf' 'systemd')
 options=('!debug')
