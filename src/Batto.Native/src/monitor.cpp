@@ -61,7 +61,7 @@ void DeviceMonitor::ApplyQueryResult(const std::string& id, std::optional<Batter
 }
 
 void DeviceMonitor::ApplyLogitechResult(const std::string& id, std::optional<int> level,
-                                        std::chrono::system_clock::time_point now) {
+                                        std::chrono::steady_clock::time_point now) {
     DeviceInfo* d = FindMutable(id);
     if (!d) return;
 
