@@ -9,50 +9,9 @@ permissions:
   contents: write
 
 jobs:
-  build:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Build
-        run: dotnet build Batto.slnx -c Release
-
-  test:
-    needs: build
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Test
-        run: dotnet test Batto.slnx -c Release
-
-  lint:
-    needs: build
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v6
-        with:
-          dotnet-version: '10.0.x'
-
-      - name: Lint (warnings as errors)
-        run: dotnet build Batto.slnx -c Release -warnaserror -p:EnforceCodeStyleInBuild=true
-
   linux-package:
     runs-on: ubuntu-latest
-    needs: [build, test, lint]
+    needs: [native]
     container: archlinux:latest
     steps:
       - uses: actions/checkout@v7
@@ -60,7 +19,7 @@ jobs:
       - name: Install build tools and runtime dependencies
         run: |
           pacman -Syu --noconfirm
-          pacman -S --needed --noconfirm base-devel git dotnet-sdk-10.0 bluez icu fontconfig libxkbcommon wayland libx11
+          pacman -S --needed --noconfirm base-devel git cmake ninja pkgconf systemd gtk4 gtk4-layer-shell bluez
 
       - name: Build Arch package
         run: |
@@ -94,7 +53,7 @@ jobs:
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [build, test, lint, native, linux-package]
+    needs: [native, linux-package]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
