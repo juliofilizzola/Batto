@@ -1,11 +1,10 @@
 # Batto — Bluetooth Battery Tray ⚡
 
-> Monitor nativo de bateria para dispositivos Bluetooth na bandeja do sistema: Windows 10/11 (C++ Win32) e Linux (Avalonia).
+> Monitor nativo de bateria para dispositivos Bluetooth na bandeja do sistema: Windows 10/11 (C++ Win32) e Linux (C++, sem janela).
 
 [![Release](https://img.shields.io/github/v/release/juliofilizzola/Batto?color=22C55E)](https://github.com/juliofilizzola/Batto/releases/latest)
 ![Windows](https://img.shields.io/badge/Windows-11%20%7C%2010-0078D4?logo=windows)
 ![Linux](https://img.shields.io/badge/Linux-BlueZ%20%2B%20SNI-FCC624?logo=linux&logoColor=black)
-![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)
 [![Licença: MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-blue.svg)](LICENSE)
 
 ---
@@ -52,7 +51,7 @@ Os instaladores e pacotes ficam na página de [**Releases**](https://github.com/
   - 🔴 **0% a 19%**: Bateria Crítica (`#EF4444`)
 - **Notificações Inteligentes**: Alertas nativos ao atingir 20% e 10%, e ao conectar/desconectar, com mecanismo de debouncing contra spam.
 - **Resiliência ao Explorer**: Monitora a mensagem `TaskbarCreated` e restaura automaticamente todos os ícones da bandeja caso o `explorer.exe` seja reiniciado ou trave.
-- **Interface Moderna**: UI minimalista com cantos arredondados e controle individual de visibilidade e prioridade de cada dispositivo (Win32 no Windows, Avalonia no Linux).
+- **Interface Moderna**: UI minimalista com cantos arredondados e controle individual de visibilidade e prioridade de cada dispositivo (Win32 no Windows, bandeja no Linux).
 - **Tema e Transparência**: tema claro, escuro ou seguindo o sistema, e janela transparente com nível ajustável (0 a 100%). O mesmo fluxo e as mesmas chaves de configuração nas duas plataformas. Ao ligar ou desligar a transparência, a janela é recriada mantendo posição, tamanho e aba.
 - **Execução Leve em Segundo Plano**: Inicia minimizado, consome quase zero de CPU e memória, e conta com menu de contexto completo em cada ícone.
 
@@ -61,27 +60,9 @@ Os instaladores e pacotes ficam na página de [**Releases**](https://github.com/
 ## 🏗 Arquitetura dos Módulos
 
 ```
-src/Batto.Core/          # Núcleo multiplataforma (net10.0, sem WPF nem WinRT)
-├── Models/              # Modelos de dados, faixas de bateria e configurações
-├── Logitech/            # Protocolo HID++ e leitor de receptores Logitech (HidSharp)
-├── Battery/             # BatteryMonitor + interface IBatteryReader
-├── Bluetooth/           # IBluetoothDeviceSource e classificador de tipo por nome
-├── Notifications/       # Sistema de alertas com controle de frequência
-├── Storage/             # Persistência JSON + interface IAutostart
-├── Platform/            # IUiDispatcher (despacho para a thread da UI)
-└── CrashLogger.cs
-
 src/Batto.Native/        # App Windows (C++ Win32, WinRT para Bluetooth) — tray, flyout e janela
 ├── src/linux/           # App Linux (C++, sd-bus): BlueZ, StatusNotifierItem, hidraw, notificações
 
-src/Batto.Linux/         # App Linux (Avalonia) — implementa as mesmas interfaces da Core
-├── Bluez/               # BlueZ via D-Bus
-├── Notifications/       # org.freedesktop.Notifications
-├── Tray/                # StatusNotifierItem (SNI)
-├── Theming/             # ThemePalette e ThemeManager (paridade com o Windows)
-└── UI/                  # MainWindow e MainViewModel
-
-tests/                   # Batto.Tests (Core) e Batto.Linux.Tests (xunit)
 packaging/linux/         # PKGBUILD, atalho .desktop e regra udev
 scripts/                 # install/uninstall do Windows e scripts/linux
 docs/                    # Capturas de tela e guia do port Linux (linux-port.md)
@@ -93,19 +74,11 @@ docs/                    # Capturas de tela e guia do port Linux (linux-port.md)
 
 ### Pré-requisitos
 - Windows 10 (versão 2004+) ou Windows 11.
-- .NET 10 SDK (ou superior).
 
-### Compilação e Testes
-```powershell
-# Compilar a solução
-dotnet build
-
-# Executar a suíte de testes (Windows)
-dotnet test
-
-# No Linux, rode apenas os testes do port Linux
-dotnet test tests/Batto.Linux.Tests
-
+### Compilação e Testes (Linux)
+```bash
+scripts/linux/build.sh
+ctest --test-dir src/Batto.Native/build/linux --output-on-failure
 ```
 
 ### Compilação do App Windows (C++)
@@ -172,11 +145,6 @@ ctest --test-dir src/Batto.Native/build --output-on-failure
 src/Batto.Native/build/batto --probe-bluez   # 10 s listando dispositivos e bateria
 scripts/linux/measure-rss.sh <pid>           # memória residente de um processo em execução
 ```
-
-### Migração
-O app C#/Avalonia (`src/Batto.Linux`) continua no repositório até o port nativo atingir paridade; a remoção acontece em PR separado. Os dois usam o mesmo `settings.json`.
-
-**Não rode os dois ao mesmo tempo.** Ambos reivindicam o nome `org.batto.Batto` no barramento de sessão, e o segundo a abrir sai com a mensagem de instância já em execução.
 
 ## 📌 Ícones Fora do Menu Oculto (Windows 11)
 
