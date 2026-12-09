@@ -43,7 +43,9 @@ public:
     void Load();
     bool Save() const;
 
-    static std::string DefaultPath();  // %APPDATA%\Batto\settings.json
+    static std::string DefaultPath();  // Windows: %APPDATA%\Batto\settings.json; Linux: $XDG_CONFIG_HOME or ~/.config
+    // Linux path rule, testable without touching the environment: <xdg>/Batto/settings.json.
+    static std::string PathFromEnv(std::string_view xdgConfigHome, std::string_view home);
 
 private:
     std::string path_;
