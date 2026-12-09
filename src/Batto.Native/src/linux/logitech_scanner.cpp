@@ -102,6 +102,7 @@ public:
 
             hidpp::Report buffer{};
             const ssize_t length = read(fd_, buffer.data(), buffer.size());
+            if (length <= 0) return std::nullopt;  // end of file or error: the device is gone
             if (length < static_cast<ssize_t>(kMinReplyLength)) continue;
             const std::span<const uint8_t> received(buffer.data(), static_cast<size_t>(length));
             if (hidpp::IsReplyFor(received, deviceIndex, featureIndex, function)) return buffer;
