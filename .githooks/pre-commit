@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Runs the full native test suite before every commit. Bypass only in an emergency: git commit --no-verify
+set -euo pipefail
+
+ROOT="$(git rev-parse --show-toplevel)"
+NATIVE="${ROOT}/src/Batto.Native"
+BUILD="${NATIVE}/build/linux"
+
+# Tests run on Linux here; Windows core tests are covered by the CI workflow.
+if [[ "$(uname -s)" != "Linux" ]]; then
+    echo "pre-commit: skipped (tests run on Linux only; CI covers Windows)."
+    exit 0
+fi
+
+for tool in cmake ninja pkg-config; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+        echo "pre-commit: ${tool} not found. Install it, or use git commit --no-verify." >&2
+        exit 1
+    fi
+done
+
+echo "pre-commit: configuring native build"
+cmake -S "$NATIVE" -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release >/dev/null
+
+echo "pre-commit: building"
+cmake --build "$BUILD"
+
+echo "pre-commit: running all tests"
+ctest --test-dir "$BUILD" --output-on-failure
