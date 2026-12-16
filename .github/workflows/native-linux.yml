@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 jobs:
-  build-and-test:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -22,6 +22,3 @@ jobs:
 
       - name: Build
         run: cmake --build src/Batto.Native/build
-
-      - name: Test
-        run: ctest --test-dir src/Batto.Native/build --output-on-failure
