@@ -9,7 +9,8 @@ namespace batto::lx {
 inline constexpr auto kFlyoutHideDelay = std::chrono::milliseconds(300);
 
 // Half-width, in pixels, of the zone around the tray icon's click position that counts as hovering the icon.
-inline constexpr int kTrayIconHalfWidth = 80;
+// About half a tray icon: a wider zone opens the card over the neighbouring icons.
+inline constexpr int kTrayIconHalfWidth = 12;
 
 // True when x is within `halfWidth` pixels of the anchor's x (the icon centre learned from a click).
 bool WithinIconZone(int x, int anchorX, int halfWidth);
