@@ -94,6 +94,7 @@ void FlyoutService::Escape() {
 }
 
 void FlyoutService::SetTrayHover(bool inside) {
+    trayHover_ = inside;  // also reset when the pointer leaves the panel, or the next hover would be ignored
     ApplyHover(inside, &FlyoutState::HoverEnterTray, &FlyoutState::HoverLeaveTray);
 }
 
@@ -110,7 +111,6 @@ void FlyoutService::TrayPointer(int x, int y, int panelTop) {
     if (!hasAnchor_) return;  // not calibrated yet: a click on the icon sets the anchor
     const bool inside = WithinIconZone(x, anchorX_, kTrayIconHalfWidth);
     if (inside == trayHover_) return;
-    trayHover_ = inside;
     SetTrayHover(inside);
 }
 
