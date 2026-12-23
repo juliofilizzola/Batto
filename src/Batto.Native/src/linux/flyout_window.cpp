@@ -174,7 +174,8 @@ FlyoutWindow::FlyoutWindow() {
         gtk_layer_set_layer(GTK_WINDOW(window_), GTK_LAYER_SHELL_LAYER_OVERLAY);
         gtk_layer_set_anchor(GTK_WINDOW(window_), GTK_LAYER_SHELL_EDGE_BOTTOM, TRUE);
         gtk_layer_set_anchor(GTK_WINDOW(window_), GTK_LAYER_SHELL_EDGE_LEFT, TRUE);
-        gtk_layer_set_keyboard_mode(GTK_WINDOW(window_), GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND);
+        // The card opens on hover: with any other mode KWin gives it the keyboard focus of the window in use.
+        gtk_layer_set_keyboard_mode(GTK_WINDOW(window_), GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
     }
 
     rows_ = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
@@ -190,16 +191,6 @@ FlyoutWindow::FlyoutWindow() {
         if (self->onHover_) self->onHover_(false);
     }), this);
     gtk_widget_add_controller(window_, motion);
-
-    GtkEventController* keys = gtk_event_controller_key_new();
-    g_signal_connect(keys, "key-pressed", G_CALLBACK(+[](GtkEventControllerKey*, guint keyval, guint, GdkModifierType,
-                                                       gpointer data) -> gboolean {
-        auto* self = static_cast<FlyoutWindow*>(data);
-        if (keyval != GDK_KEY_Escape) return FALSE;
-        if (self->onEscape_) self->onEscape_();
-        return TRUE;
-    }), this);
-    gtk_widget_add_controller(window_, keys);
 }
 
 FlyoutWindow::~FlyoutWindow() {
