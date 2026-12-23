@@ -29,14 +29,12 @@ public:
     void Hide();
 
     void SetOnHover(std::function<void(bool inside)> fn) { onHover_ = std::move(fn); }
-    void SetOnEscape(std::function<void()> fn) { onEscape_ = std::move(fn); }
 
 private:
     GtkWidget* window_ = nullptr;
     GtkWidget* rows_ = nullptr;
     bool layered_ = false;  // true when the compositor supports layer-shell
     std::function<void(bool)> onHover_;
-    std::function<void()> onEscape_;
 };
 
 }  // namespace batto::lx
