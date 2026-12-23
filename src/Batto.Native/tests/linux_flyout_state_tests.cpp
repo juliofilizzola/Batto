@@ -1,5 +1,6 @@
 #include <chrono>
 
+#include "batto/linux/flyout_service.h"
 #include "batto/linux/flyout_state.h"
 #include "check.h"
 
@@ -75,10 +76,36 @@ void TestIconZone() {
     CHECK(!WithinIconZone(900, 1000, 24));
 }
 
+// Needs a session bus only to build the service; nothing is exported. Skipped where there is none (CI).
+void TestTrayPointerHover() {
+    EventLoop loop;
+    auto bus = Bus::OpenUser(loop);
+    if (!bus) return;
+    bool visible = false;
+    FlyoutService service(loop, *bus, [&visible](bool v, int, int) { visible = v; });
+    service.SetAnchor(1000, 1060);
+
+    service.TrayPointer(1030, 1060, 1024);  // the next icon
+    CHECK(!visible);
+    service.TrayPointer(970, 1060, 1024);  // the previous icon
+    CHECK(!visible);
+    service.TrayPointer(1000, 1060, 1024);
+    CHECK(visible);
+
+    // The pointer leaves the panel straight from the icon, then comes back to it: the card opens again.
+    service.SetTrayHover(false);
+    loop.ScheduleOnce(kFlyoutHideDelay + std::chrono::milliseconds(100), [&loop] { loop.Quit(0); });
+    loop.Run();
+    CHECK(!visible);
+    service.TrayPointer(1000, 1060, 1024);
+    CHECK(visible);
+}
+
 }  // namespace
 
 void RunFlyoutStateTests() {
     TestIconZone();
+    TestTrayPointerHover();
     TestEnterTrayOpens();
     TestLeavingTrayClosesAfterDelay();
     TestEnteringCardCancelsHide();
