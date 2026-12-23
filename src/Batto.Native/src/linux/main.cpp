@@ -209,7 +209,6 @@ int RunApp(const std::string& configHome) {
         }
         card = std::make_unique<FlyoutWindow>();
         card->SetOnHover([&flyout](bool inside) { flyout->SetWindowHover(inside); });
-        card->SetOnEscape([&flyout] { flyout->Escape(); });
         card->SetRows(BuildFlyoutRows(monitor.DevicesForTray()));
         return true;
     };
