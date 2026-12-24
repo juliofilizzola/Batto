@@ -1,6 +1,5 @@
 // Batto hover for KWin: tells the Batto daemon when the pointer enters or leaves the panel (where the
-// tray is), and places the card window above the panel. The panel is the approximation: KWin does not
-// expose the tray icon's own geometry.
+// tray is). The panel is the approximation: KWin does not expose the tray icon's own geometry.
 const SERVICE = "org.batto.Batto";
 const OBJECT_PATH = "/org/batto/Flyout";
 const INTERFACE = "org.batto.Flyout";
@@ -33,7 +32,7 @@ function tick() {
     if (panel !== null) {
         // The daemon decides whether this is the icon: it knows the icon position from the last click.
         pointerOverPanel = true;
-        callDBus(SERVICE, OBJECT_PATH, INTERFACE, "TrayPointer", Math.round(p.x), Math.round(p.y), Math.round(panel.frameGeometry.y));
+        callDBus(SERVICE, OBJECT_PATH, INTERFACE, "TrayPointer", Math.round(p.x), Math.round(p.y));
     } else if (pointerOverPanel) {
         pointerOverPanel = false;
         callDBus(SERVICE, OBJECT_PATH, INTERFACE, "HoverTray", false);
