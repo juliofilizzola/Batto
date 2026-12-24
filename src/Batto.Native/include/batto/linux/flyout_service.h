@@ -14,8 +14,8 @@ struct sd_bus_error;
 
 namespace batto::lx {
 
-// org.batto.Flyout on the session bus: the KWin hover script and the tray click call these methods.
-// Show/Hide changes are reported through the visibility callback, with the cursor position of the last Show.
+// org.batto.Flyout on the session bus, for the KWin hover script. Visibility changes are reported through the
+// visibility callback, with the icon position.
 // Runs on the loop thread.
 class FlyoutService {
 public:
@@ -35,9 +35,8 @@ public:
     // Exports the object. False when it cannot be added to the bus.
     bool Start();
 
-    // Same actions as the D-Bus methods, for the tray click and for the card window.
+    // The tray click and the card window drive these; the KWin script uses HoverTray and TrayPointer on D-Bus.
     void Toggle();
-    void Escape();
     void SetTrayHover(bool inside);
     void SetWindowHover(bool inside);
 
@@ -51,12 +50,7 @@ public:
     const std::string& Layout() const { return layout_; }
 
     // sd-bus entry points, referenced by the vtable. Not for direct use.
-    static int OnShow(sd_bus_message* m, void* userdata, sd_bus_error* error);
-    static int OnHide(sd_bus_message* m, void* userdata, sd_bus_error* error);
-    static int OnToggle(sd_bus_message* m, void* userdata, sd_bus_error* error);
-    static int OnEscape(sd_bus_message* m, void* userdata, sd_bus_error* error);
     static int OnHoverTray(sd_bus_message* m, void* userdata, sd_bus_error* error);
-    static int OnHoverWindow(sd_bus_message* m, void* userdata, sd_bus_error* error);
     static int OnTrayPointer(sd_bus_message* m, void* userdata, sd_bus_error* error);
 
 private:
