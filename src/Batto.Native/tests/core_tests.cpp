@@ -37,6 +37,9 @@ void TestClassifier() {
     CHECK(ClassifyDeviceType("Logitech K380") == DeviceType::Keyboard);
     CHECK(ClassifyDeviceType("Xbox Wireless Controller") == DeviceType::Gamepad);
     CHECK(ClassifyDeviceType("Surface Pen") == DeviceType::Pen);
+    CHECK(ClassifyDeviceType("Apple Pencil") == DeviceType::Pen);
+    CHECK(ClassifyDeviceType("Pen") == DeviceType::Pen);
+    CHECK(ClassifyDeviceType("Shokz OpenRun Pro") != DeviceType::Pen);  // "pen" inside "OpenRun" is not a pen
     CHECK(ClassifyDeviceType("MOUSE G502") == DeviceType::Mouse);  // ASCII case-insensitive
     CHECK(ClassifyDeviceType("Dispositivo qualquer") == DeviceType::Generic);
 }
