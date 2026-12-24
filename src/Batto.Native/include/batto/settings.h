@@ -54,6 +54,7 @@ public:
 private:
     std::string path_;
     AppSettings settings_;
+    bool keepBrokenFile_ = false;  // a broken file could not be moved aside: Save must not overwrite it
 };
 
 }  // namespace batto
