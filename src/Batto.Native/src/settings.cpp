@@ -95,6 +95,7 @@ std::string SettingsStore::DefaultPath() {
 
 void SettingsStore::Load() {
     settings_ = AppSettings{};
+    keepBrokenFile_ = false;
     std::ifstream in(path_, std::ios::binary);
     if (!in) return;
     std::stringstream buffer;
@@ -106,6 +107,7 @@ void SettingsStore::Load() {
         in.close();
         std::error_code ec;
         fs::rename(path_, path_ + ".bad", ec);
+        keepBrokenFile_ = static_cast<bool>(ec);
         return;
     }
 
@@ -139,6 +141,7 @@ void SettingsStore::Load() {
 }
 
 bool SettingsStore::Save() const {
+    if (keepBrokenFile_) return false;
     json::Object prefs;
     for (const auto& [id, p] : settings_.devicePreferences) {
         json::Object o;
