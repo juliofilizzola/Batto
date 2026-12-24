@@ -95,13 +95,21 @@ std::string SettingsStore::DefaultPath() {
 
 void SettingsStore::Load() {
     settings_ = AppSettings{};
+    keepBrokenFile_ = false;
     std::ifstream in(path_, std::ios::binary);
     if (!in) return;
     std::stringstream buffer;
     buffer << in.rdbuf();
 
     auto root = json::Parse(buffer.str());
-    if (!root || !root->IsObject()) return;
+    if (!root || !root->IsObject()) {
+        // Kept aside: the next Save writes defaults, which would otherwise overwrite the user's preferences.
+        in.close();
+        std::error_code ec;
+        fs::rename(path_, path_ + ".bad", ec);
+        keepBrokenFile_ = static_cast<bool>(ec);
+        return;
+    }
 
     AppSettings& s = settings_;
     Read(*root, "RefreshIntervalSeconds", s.refreshIntervalSeconds);
@@ -133,6 +141,7 @@ void SettingsStore::Load() {
 }
 
 bool SettingsStore::Save() const {
+    if (keepBrokenFile_) return false;
     json::Object prefs;
     for (const auto& [id, p] : settings_.devicePreferences) {
         json::Object o;
