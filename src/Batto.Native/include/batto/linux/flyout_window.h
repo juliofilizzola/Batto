@@ -24,7 +24,7 @@ public:
     void SetRows(const std::vector<FlyoutRow>& rows);
     // Positions the card just above the panel, centred on anchorX, on the monitor that contains the point.
     // Coordinates are global (logical), the same ones the KWin script reports.
-    void PlaceAbove(int anchorX, int panelTop);
+    void PlaceAbove(int anchorX, int anchorY);
     void Show();
     void Hide();
 
