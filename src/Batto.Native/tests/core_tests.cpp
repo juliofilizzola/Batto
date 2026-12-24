@@ -3,6 +3,7 @@
 #include <climits>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 
 #include "batto/battery.h"
 #include "batto/device_classifier.h"
@@ -36,6 +37,9 @@ void TestClassifier() {
     CHECK(ClassifyDeviceType("Logitech K380") == DeviceType::Keyboard);
     CHECK(ClassifyDeviceType("Xbox Wireless Controller") == DeviceType::Gamepad);
     CHECK(ClassifyDeviceType("Surface Pen") == DeviceType::Pen);
+    CHECK(ClassifyDeviceType("Apple Pencil") == DeviceType::Pen);
+    CHECK(ClassifyDeviceType("Pen") == DeviceType::Pen);
+    CHECK(ClassifyDeviceType("Shokz OpenRun Pro") != DeviceType::Pen);  // "pen" inside "OpenRun" is not a pen
     CHECK(ClassifyDeviceType("MOUSE G502") == DeviceType::Mouse);  // ASCII case-insensitive
     CHECK(ClassifyDeviceType("Dispositivo qualquer") == DeviceType::Generic);
 }
@@ -95,6 +99,16 @@ void TestSettingsOutOfRangeNumbers() {
     CHECK(store.Settings().refreshIntervalSeconds == INT_MIN);
 }
 
+// Emoji arrive as two \u escapes (a surrogate pair), as the earlier C# version wrote them.
+void TestJsonSurrogatePairs() {
+    auto headphones = json::Parse(R"("\ud83c\udfa7 Fone")");
+    CHECK(headphones && std::get<std::string>(headphones->data) == "\xF0\x9F\x8E\xA7 Fone");
+    auto lone = json::Parse(R"("a\ud83cb")");  // half a pair: replaced, never written as broken UTF-8
+    CHECK(lone && std::get<std::string>(lone->data) == "a\xEF\xBF\xBD" "b");
+    auto unpaired = json::Parse(R"("\ud83c\u0041")");  // a high surrogate followed by a normal escape
+    CHECK(unpaired && std::get<std::string>(unpaired->data) == "\xEF\xBF\xBD" "A");
+}
+
 void TestJsonRejectsBrokenInput() {
     CHECK(!json::Parse(R"({"Theme":)").has_value());          // truncated object
     CHECK(!json::Parse(R"({"a": "\x"})").has_value());       // unknown escape
@@ -116,6 +130,34 @@ void TestBrokenSettingsFileLoadsDefaults() {
     SettingsStore store(path);
     CHECK(store.Settings().theme == AppSettings{}.theme);
     CHECK(store.Settings().maxTrayIcons == AppSettings{}.maxTrayIcons);
+
+    // The broken file survives the next save, so the user can fix it by hand.
+    CHECK(store.Save());
+    std::ifstream kept(path + ".bad", std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(kept)), std::istreambuf_iterator<char>());
+    CHECK(text == R"({"Theme": "dark", "MaxTrayIcons": )");
+    fs::remove(path + ".bad", ec);
+}
+
+// When the broken file cannot be moved aside, nothing is saved over it.
+void TestBrokenSettingsFileKeptWhenRenameFails() {
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::temp_directory_path() / "batto-settings-broken-kept";
+    std::error_code ec;
+    fs::remove_all(folder, ec);
+    const std::string path = (folder / "settings.json").string();
+    fs::create_directories(path + ".bad/blocker", ec);  // a non-empty folder takes the backup name
+    {
+        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        out << "not json";
+    }
+    SettingsStore store(path);
+    CHECK(!store.Save());
+    std::ifstream kept(path, std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(kept)), std::istreambuf_iterator<char>());
+    CHECK(text == "not json");
+    kept.close();
+    fs::remove_all(folder, ec);
 }
 
 void TestTrayAnchorRoundTrip() {
@@ -144,6 +186,8 @@ void RunCoreTests() {
     TestSettingsPathFromEnv();
     TestSettingsOutOfRangeNumbers();
     TestJsonRejectsBrokenInput();
+    TestJsonSurrogatePairs();
     TestBrokenSettingsFileLoadsDefaults();
+    TestBrokenSettingsFileKeptWhenRenameFails();
     TestTrayAnchorRoundTrip();
 }

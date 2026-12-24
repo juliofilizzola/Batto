@@ -6,9 +6,10 @@ ROOT="$(git rev-parse --show-toplevel)"
 NATIVE="${ROOT}/src/Batto.Native"
 BUILD="${NATIVE}/build/linux"
 
-# Tests run on Linux here; Windows core tests are covered by the CI workflow.
+# Tests run on Linux here. The CI workflows only build, so this hook is the only place the tests run:
+# enable it once per clone with: git config core.hooksPath .githooks
 if [[ "$(uname -s)" != "Linux" ]]; then
-    echo "pre-commit: skipped (tests run on Linux only; CI covers Windows)."
+    echo "pre-commit: skipped (tests run on Linux only; run ctest by hand on other systems)."
     exit 0
 fi
 

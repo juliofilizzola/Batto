@@ -38,12 +38,6 @@ public:
     void Start();
     void Stop();
 
-    // Battery from BlueZ's registry. Only reads memory, never blocks.
-    std::optional<BatteryReading> ReadBattery(const std::string& id) const;
-
-    // Forgets the last battery value pushed for this device, so the next reading is sent again.
-    void Forget(const std::string& id);
-
 private:
     struct Known {
         std::string id;

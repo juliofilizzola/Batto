@@ -18,7 +18,7 @@ public:
     FlyoutWindow(const FlyoutWindow&) = delete;
     FlyoutWindow& operator=(const FlyoutWindow&) = delete;
 
-    // Title the KWin hover script uses to find and place this window.
+    // Window title, as task switchers and debugging tools show it.
     static constexpr const char* kTitle = "Batto flyout";
 
     void SetRows(const std::vector<FlyoutRow>& rows);

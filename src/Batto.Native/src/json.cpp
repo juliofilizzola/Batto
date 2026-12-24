@@ -18,6 +18,14 @@ const Value* Value::Find(std::string_view key) const {
 
 namespace {
 
+// UTF-16 surrogates, as JSON writes characters past U+FFFF.
+constexpr unsigned kHighSurrogateFirst = 0xD800;
+constexpr unsigned kHighSurrogateLast = 0xDBFF;
+constexpr unsigned kLowSurrogateFirst = 0xDC00;
+constexpr unsigned kLowSurrogateLast = 0xDFFF;
+constexpr unsigned kSupplementaryFirst = 0x10000;
+constexpr unsigned kReplacementChar = 0xFFFD;  // stands in for half a pair
+
 class Parser {
 public:
     explicit Parser(std::string_view text) : s_(text) {}
@@ -124,17 +132,24 @@ private:
                 case 'b': out.push_back('\b'); break;
                 case 'f': out.push_back('\f'); break;
                 case 'u': {
-                    if (pos_ + 4 > s_.size()) return std::nullopt;
-                    unsigned code = 0;
-                    for (int i = 0; i < 4; ++i) {
-                        char h = s_[pos_++];
-                        code <<= 4;
-                        if (h >= '0' && h <= '9') code |= h - '0';
-                        else if (h >= 'a' && h <= 'f') code |= h - 'a' + 10;
-                        else if (h >= 'A' && h <= 'F') code |= h - 'A' + 10;
-                        else return std::nullopt;
+                    auto code = ReadHex4();
+                    if (!code) return std::nullopt;
+                    // Characters past U+FFFF come as a high and a low surrogate, each in its own \u escape.
+                    if (*code >= kHighSurrogateFirst && *code <= kHighSurrogateLast &&
+                        s_.substr(pos_, 2) == "\\u") {
+                        const size_t afterHigh = pos_;
+                        pos_ += 2;
+                        auto low = ReadHex4();
+                        if (!low) return std::nullopt;
+                        if (*low >= kLowSurrogateFirst && *low <= kLowSurrogateLast) {
+                            *code = kSupplementaryFirst + ((*code - kHighSurrogateFirst) << 10) +
+                                    (*low - kLowSurrogateFirst);
+                        } else {
+                            pos_ = afterHigh;  // not a pair: the second escape is read on its own
+                        }
                     }
-                    AppendUtf8(out, code);
+                    if (*code >= kHighSurrogateFirst && *code <= kLowSurrogateLast) *code = kReplacementChar;
+                    AppendUtf8(out, *code);
                     break;
                 }
                 default: return std::nullopt;
@@ -143,13 +158,33 @@ private:
         return std::nullopt;
     }
 
+    // Four hex digits of a \u escape.
+    std::optional<unsigned> ReadHex4() {
+        if (pos_ + 4 > s_.size()) return std::nullopt;
+        unsigned code = 0;
+        for (int i = 0; i < 4; ++i) {
+            char h = s_[pos_++];
+            code <<= 4;
+            if (h >= '0' && h <= '9') code |= h - '0';
+            else if (h >= 'a' && h <= 'f') code |= h - 'a' + 10;
+            else if (h >= 'A' && h <= 'F') code |= h - 'A' + 10;
+            else return std::nullopt;
+        }
+        return code;
+    }
+
     static void AppendUtf8(std::string& out, unsigned cp) {
         if (cp < 0x80) out.push_back(static_cast<char>(cp));
         else if (cp < 0x800) {
             out.push_back(static_cast<char>(0xC0 | (cp >> 6)));
             out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
-        } else {
+        } else if (cp < 0x10000) {
             out.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+            out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+            out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+        } else {
+            out.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+            out.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
             out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
             out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
         }
