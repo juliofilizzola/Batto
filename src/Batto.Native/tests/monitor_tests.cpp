@@ -141,6 +141,22 @@ void TestQuickDisconnectIsAnnounced() {
     CHECK(sent.size() == 2);
 }
 
+// Unpairing a device that was already off is not a disconnection; unpairing a connected one is.
+void TestRemovingDisconnectedDeviceIsSilent() {
+    fs::path file = TempFile("removed.json");
+    SettingsStore store(file.string());
+    std::vector<NotificationPayload> sent;
+    NotificationManager nm(store.Settings(), [&](const NotificationPayload& p) { sent.push_back(p); });
+    DeviceMonitor monitor(store, nm);
+    monitor.OnDiscovered({.id = "off", .name = "Fone", .isConnected = false});
+    monitor.OnDiscovered({.id = "on", .name = "Mouse", .isConnected = true});
+
+    monitor.OnRemoved("off");
+    CHECK(sent.empty());
+    monitor.OnRemoved("on");
+    CHECK(sent.size() == 1 && sent[0].title == "Dispositivo Desconectado");
+}
+
 // The flyout and the tray menu's hidden list both come from the tray visibility flag
 void TestHiddenDeviceStaysHiddenAfterReload() {
     fs::path file = TempFile("hidden.json");
@@ -202,6 +218,7 @@ void RunMonitorTests() {
     TestMonitorTrayViewAndPriority();
     TestLogitechGraceKeepsConnected();
     TestQuickDisconnectIsAnnounced();
+    TestRemovingDisconnectedDeviceIsSilent();
     TestHiddenDeviceStaysHiddenAfterReload();
     TestShowAgainReturnsToTray();
 }
