@@ -95,6 +95,16 @@ void TestSettingsOutOfRangeNumbers() {
     CHECK(store.Settings().refreshIntervalSeconds == INT_MIN);
 }
 
+// Emoji arrive as two \u escapes (a surrogate pair), as the earlier C# version wrote them.
+void TestJsonSurrogatePairs() {
+    auto headphones = json::Parse(R"("\ud83c\udfa7 Fone")");
+    CHECK(headphones && std::get<std::string>(headphones->data) == "\xF0\x9F\x8E\xA7 Fone");
+    auto lone = json::Parse(R"("a\ud83cb")");  // half a pair: replaced, never written as broken UTF-8
+    CHECK(lone && std::get<std::string>(lone->data) == "a\xEF\xBF\xBD" "b");
+    auto unpaired = json::Parse(R"("\ud83c\u0041")");  // a high surrogate followed by a normal escape
+    CHECK(unpaired && std::get<std::string>(unpaired->data) == "\xEF\xBF\xBD" "A");
+}
+
 void TestJsonRejectsBrokenInput() {
     CHECK(!json::Parse(R"({"Theme":)").has_value());          // truncated object
     CHECK(!json::Parse(R"({"a": "\x"})").has_value());       // unknown escape
@@ -144,6 +154,7 @@ void RunCoreTests() {
     TestSettingsPathFromEnv();
     TestSettingsOutOfRangeNumbers();
     TestJsonRejectsBrokenInput();
+    TestJsonSurrogatePairs();
     TestBrokenSettingsFileLoadsDefaults();
     TestTrayAnchorRoundTrip();
 }
