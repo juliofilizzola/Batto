@@ -35,7 +35,8 @@ struct AppSettings {
     std::map<std::string, DevicePreference> devicePreferences;  // keyed by device id, case-insensitive
 };
 
-// Loads and saves settings.json. Missing or broken files fall back to defaults.
+// Loads and saves settings.json. Missing or broken files fall back to defaults; a broken file is renamed to
+// settings.json.bad first, so saving the defaults never destroys it.
 class SettingsStore {
 public:
     explicit SettingsStore(std::string filePath);
@@ -53,6 +54,7 @@ public:
 private:
     std::string path_;
     AppSettings settings_;
+    bool keepBrokenFile_ = false;  // a broken file could not be moved aside: Save must not overwrite it
 };
 
 }  // namespace batto
