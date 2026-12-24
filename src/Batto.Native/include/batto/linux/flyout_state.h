@@ -22,7 +22,6 @@ public:
     void Show(Clock::time_point now);
     void Hide(Clock::time_point now);
     void Toggle(Clock::time_point now);
-    void Escape();
 
     void HoverEnterTray(Clock::time_point now);
     void HoverLeaveTray(Clock::time_point now);

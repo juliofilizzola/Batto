@@ -25,11 +25,6 @@ void FlyoutState::Toggle(Clock::time_point now) {
     }
 }
 
-void FlyoutState::Escape() {
-    shown_ = false;
-    hidePending_ = false;
-}
-
 void FlyoutState::HoverEnterTray(Clock::time_point /*now*/) {
     overTray_ = true;
     shown_ = true;

@@ -63,13 +63,6 @@ void TestToggleAlternates() {
     CHECK(!s.Visible(At(10)));
 }
 
-void TestEscapeCloses() {
-    FlyoutState s;
-    s.Show(At(0));
-    s.Escape();
-    CHECK(!s.Visible(At(0)));
-}
-
 void TestIconZone() {
     CHECK(WithinIconZone(1000, 1000, 24));
     CHECK(WithinIconZone(1024, 1000, 24));
@@ -159,5 +152,4 @@ void RunFlyoutStateTests() {
     TestCardKeepsOpenAfterTrayLeaves();
     TestLeavingCardClosesWhenTrayNotHovered();
     TestToggleAlternates();
-    TestEscapeCloses();
 }

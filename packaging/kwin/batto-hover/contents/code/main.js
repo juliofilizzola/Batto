@@ -19,13 +19,6 @@ function panelUnderPointer(p) {
     return panels().find(w => containsPoint(w.frameGeometry, p)) || null;
 }
 
-// The bottom panel on the active screen: the card is placed above its top edge by the daemon (layer-shell).
-function bottomPanel() {
-    const screenArea = workspace.activeScreen.geometry;
-    const bottom = panels().filter(w => w.frameGeometry.y > screenArea.y + screenArea.height / 2);
-    return bottom.length > 0 ? bottom[0] : null;
-}
-
 function tick() {
     const p = workspace.cursorPos;
     const panel = panelUnderPointer(p);
