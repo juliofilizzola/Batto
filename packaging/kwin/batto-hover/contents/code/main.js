@@ -32,7 +32,10 @@ function tick() {
     if (panel !== null) {
         // The daemon decides whether this is the icon: it knows the icon position from the last click.
         pointerOverPanel = true;
-        callDBus(SERVICE, OBJECT_PATH, INTERFACE, "TrayPointer", Math.round(p.x), Math.round(p.y));
+        // The screen size tells the daemon which saved icon position applies (one per monitor setup).
+        const screens = workspace.virtualScreenSize;
+        callDBus(SERVICE, OBJECT_PATH, INTERFACE, "TrayPointer", Math.round(p.x), Math.round(p.y),
+                 Math.round(screens.width), Math.round(screens.height));
     } else if (pointerOverPanel) {
         pointerOverPanel = false;
         callDBus(SERVICE, OBJECT_PATH, INTERFACE, "HoverTray", false);
