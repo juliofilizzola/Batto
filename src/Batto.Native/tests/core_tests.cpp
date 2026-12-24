@@ -126,6 +126,27 @@ void TestBrokenSettingsFileLoadsDefaults() {
     fs::remove(path + ".bad", ec);
 }
 
+// When the broken file cannot be moved aside, nothing is saved over it.
+void TestBrokenSettingsFileKeptWhenRenameFails() {
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::temp_directory_path() / "batto-settings-broken-kept";
+    std::error_code ec;
+    fs::remove_all(folder, ec);
+    const std::string path = (folder / "settings.json").string();
+    fs::create_directories(path + ".bad/blocker", ec);  // a non-empty folder takes the backup name
+    {
+        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        out << "not json";
+    }
+    SettingsStore store(path);
+    CHECK(!store.Save());
+    std::ifstream kept(path, std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(kept)), std::istreambuf_iterator<char>());
+    CHECK(text == "not json");
+    kept.close();
+    fs::remove_all(folder, ec);
+}
+
 void TestTrayAnchorRoundTrip() {
     namespace fs = std::filesystem;
     const fs::path folder = fs::temp_directory_path() / "batto-settings-anchor";
@@ -153,5 +174,6 @@ void RunCoreTests() {
     TestSettingsOutOfRangeNumbers();
     TestJsonRejectsBrokenInput();
     TestBrokenSettingsFileLoadsDefaults();
+    TestBrokenSettingsFileKeptWhenRenameFails();
     TestTrayAnchorRoundTrip();
 }
