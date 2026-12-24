@@ -47,7 +47,7 @@ DeviceType ToDeviceType(double n) {
 bool FlushToDisk(const fs::path& file) {
 #ifdef _WIN32
     static_cast<void>(file);
-    return true;  // the Windows build keeps its own writer
+    return true;  // not done on Windows: the temp file and the rename still guard against half-written files
 #else
     const int fd = ::open(file.c_str(), O_RDONLY);
     if (fd < 0) return false;
