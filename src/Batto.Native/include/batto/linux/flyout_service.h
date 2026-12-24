@@ -1,6 +1,7 @@
 #pragma once
 #include <functional>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include "batto/linux/flyout_state.h"
@@ -20,6 +21,8 @@ class FlyoutService {
 public:
     // visible: whether the card should be shown now. x: icon centre; y: the click height, to pick the monitor.
     using VisibilityFn = std::function<void(bool visible, int x, int y)>;
+    // layout: screen size as "WIDTHxHEIGHT". Called when it changes, so the owner can restore that layout's anchor.
+    using LayoutFn = std::function<void(const std::string& layout)>;
 
     FlyoutService(EventLoop& loop, Bus& session, VisibilityFn onVisibility);
     ~FlyoutService();
@@ -40,8 +43,12 @@ public:
 
     // The tray click position of the Batto icon (learned from Activate). Until it is known, the tray hover is off.
     void SetAnchor(int x, int y);
-    // Pointer position while it is over the panel. Hovering the icon is decided here.
-    void TrayPointer(int x, int y);
+    // Pointer position while it is over the panel, and the size of all screens together. A new size drops the
+    // anchor (the icon moved with the layout) and asks for the one saved for that size. Hovering is decided here.
+    void TrayPointer(int x, int y, int screensWidth, int screensHeight);
+    void SetOnLayout(LayoutFn fn) { onLayout_ = std::move(fn); }
+    // Current screen layout as "WIDTHxHEIGHT"; empty until the KWin script reports the pointer.
+    const std::string& Layout() const { return layout_; }
 
     // sd-bus entry points, referenced by the vtable. Not for direct use.
     static int OnShow(sd_bus_message* m, void* userdata, sd_bus_error* error);
@@ -67,6 +74,8 @@ private:
     int anchorY_ = 0;
     bool trayHover_ = false;  // last value sent to the state machine from the pointer
     int pointerX_ = 0;       // last pointer x over the panel, used to centre the card while hovering
+    std::string layout_;
+    LayoutFn onLayout_;
     sd_bus_slot* slot_ = nullptr;
     std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);  // guards callbacks that outlive this object
 };

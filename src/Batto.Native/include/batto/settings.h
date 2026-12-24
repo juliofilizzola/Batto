@@ -16,6 +16,12 @@ struct DevicePreference {
     std::optional<DeviceType> typeOverride;
 };
 
+// Linux: where the Batto tray icon was clicked, in global logical pixels.
+struct TrayAnchor {
+    int x = 0;
+    int y = 0;
+};
+
 struct AppSettings {
     int refreshIntervalSeconds = 60;
     bool startWithWindows = false;
@@ -29,10 +35,10 @@ struct AppSettings {
     std::string theme = "System";
     bool useWindowsTransparency = false;
     int surfaceTransparency = 30;
-    // Linux: where the Batto tray icon was last clicked (-1 = never). Kept so the hover works after a restart.
-    int trayAnchorX = -1;
-    int trayAnchorY = -1;
-    std::map<std::string, DevicePreference> devicePreferences;  // keyed by device id, case-insensitive
+    // Linux: last click on the icon per screen layout ("1242x698"), so the hover works after a restart and after
+    // switching monitors: the icon sits at a different place on each layout.
+    std::map<std::string, TrayAnchor> trayAnchors;
+    std::map<std::string, DevicePreference> devicePreferences;  // keyed by device id, exact match
 };
 
 // Loads and saves settings.json. Missing or broken files fall back to defaults; a broken file is renamed to

@@ -166,16 +166,18 @@ void TestTrayAnchorRoundTrip() {
     std::error_code ec;
     fs::create_directories(folder, ec);
     const std::string path = (folder / "settings.json").string();
-    CHECK(AppSettings{}.trayAnchorX == -1);  // never clicked
+    CHECK(AppSettings{}.trayAnchors.empty());  // never clicked
     {
         SettingsStore store(path);
-        store.Mutable().trayAnchorX = 2916;
-        store.Mutable().trayAnchorY = 1009;
+        store.Mutable().trayAnchors["1920x1080"] = TrayAnchor{1474, 1060};
+        store.Mutable().trayAnchors["1242x698"] = TrayAnchor{950, 670};
         CHECK(store.Save());
     }
     SettingsStore reloaded(path);
-    CHECK(reloaded.Settings().trayAnchorX == 2916);
-    CHECK(reloaded.Settings().trayAnchorY == 1009);
+    const auto& anchors = reloaded.Settings().trayAnchors;
+    CHECK(anchors.size() == 2);
+    CHECK(anchors.count("1920x1080") && anchors.at("1920x1080").x == 1474 && anchors.at("1920x1080").y == 1060);
+    CHECK(anchors.count("1242x698") && anchors.at("1242x698").x == 950 && anchors.at("1242x698").y == 670);
 }
 
 void RunCoreTests() {

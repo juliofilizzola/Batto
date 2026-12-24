@@ -220,16 +220,19 @@ int RunApp(const std::string& configHome) {
         }
         if (card) gtk.SetPumping(visible);
     });
-    // The last click position is restored, so the hover works right after a restart.
-    // It can be stale if the tray icons moved; the next click on the icon fixes it.
-    if (store.Settings().trayAnchorX >= 0 && store.Settings().trayAnchorY >= 0) {
-        flyout->SetAnchor(store.Settings().trayAnchorX, store.Settings().trayAnchorY);
-    }
+    // The click saved for the current screen layout comes back when the KWin script first reports the pointer,
+    // so the hover works after a restart and after switching monitors. It can be stale if the tray icons moved;
+    // the next click on the icon fixes it.
+    flyout->SetOnLayout([&flyout, &store](const std::string& layout) {
+        const auto& anchors = store.Settings().trayAnchors;
+        if (auto it = anchors.find(layout); it != anchors.end()) flyout->SetAnchor(it->second.x, it->second.y);
+    });
     service.SetOnActivate([&flyout, &store](int x, int y) {
         flyout->SetAnchor(x, y);
-        store.Mutable().trayAnchorX = x;
-        store.Mutable().trayAnchorY = y;
-        store.Save();
+        if (!flyout->Layout().empty()) {  // before the script reports a layout, the click is kept in memory only
+            store.Mutable().trayAnchors[flyout->Layout()] = TrayAnchor{x, y};
+            store.Save();
+        }
         flyout->Toggle();
     });
 
