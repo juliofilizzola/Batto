@@ -19,7 +19,7 @@ const sd_bus_vtable kFlyoutVtable[] = {
     SD_BUS_METHOD("Escape", "", "", FlyoutService::OnEscape, SD_BUS_VTABLE_UNPRIVILEGED),
     SD_BUS_METHOD("HoverTray", "b", "", FlyoutService::OnHoverTray, SD_BUS_VTABLE_UNPRIVILEGED),
     SD_BUS_METHOD("HoverWindow", "b", "", FlyoutService::OnHoverWindow, SD_BUS_VTABLE_UNPRIVILEGED),
-    SD_BUS_METHOD("TrayPointer", "iii", "", FlyoutService::OnTrayPointer, SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_METHOD("TrayPointer", "ii", "", FlyoutService::OnTrayPointer, SD_BUS_VTABLE_UNPRIVILEGED),
     SD_BUS_VTABLE_END
 };
 
@@ -50,11 +50,9 @@ void FlyoutService::Publish() {
     const bool visible = state_.Visible(Clock::now());
     if (visible == lastVisible_) return;
     lastVisible_ = visible;
-    // Before the script has reported the panel, the click point stands in for its top edge.
-    const int panelTop = panelTop_ > 0 ? panelTop_ : anchorY_;
     // While the pointer is on the icon, the card is centred on the pointer: it is exactly over the icon.
     const int iconX = trayHover_ ? pointerX_ : anchorX_;
-    if (onVisibility_) onVisibility_(visible, iconX, panelTop);
+    if (onVisibility_) onVisibility_(visible, iconX, anchorY_);
 }
 
 // A hide is decided by a deadline, not by an event: check again once the delay has passed.
@@ -104,9 +102,8 @@ void FlyoutService::SetAnchor(int x, int y) {
     anchorY_ = y;
 }
 
-void FlyoutService::TrayPointer(int x, int y, int panelTop) {
+void FlyoutService::TrayPointer(int x, int y) {
     (void)y;  // the panel itself is checked by the KWin script; the zone is horizontal
-    panelTop_ = panelTop;
     pointerX_ = x;
     if (!hasAnchor_) return;  // not calibrated yet: a click on the icon sets the anchor
     const bool inside = WithinIconZone(x, anchorX_, kTrayIconHalfWidth);
@@ -149,11 +146,10 @@ int FlyoutService::OnHoverTray(sd_bus_message* m, void* userdata, sd_bus_error* 
 int FlyoutService::OnTrayPointer(sd_bus_message* m, void* userdata, sd_bus_error* error) {
     int32_t x = 0;
     int32_t y = 0;
-    int32_t panelTop = 0;
-    if (sd_bus_message_read(m, "iii", &x, &y, &panelTop) < 0) {
-        return sd_bus_error_set_const(error, kInvalidArgs, "expected three ints");
+    if (sd_bus_message_read(m, "ii", &x, &y) < 0) {
+        return sd_bus_error_set_const(error, kInvalidArgs, "expected two ints");
     }
-    Self(userdata)->TrayPointer(x, y, panelTop);
+    Self(userdata)->TrayPointer(x, y);
     return ReplyEmpty(m);
 }
 
