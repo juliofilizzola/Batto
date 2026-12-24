@@ -1,5 +1,5 @@
 // Linux composition root: wires the core, the BlueZ and Logitech sources, the tray item and the notifier.
-// No window. The tray menu and the tooltip are the whole interface.
+// The tray icon and menu, plus the GTK card opened by a click or by the KWin hover script.
 #include <systemd/sd-bus.h>
 #include <systemd/sd-event.h>
 #include <pthread.h>
