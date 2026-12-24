@@ -124,8 +124,15 @@ void SettingsStore::Load() {
     Read(*root, "Theme", s.theme);
     Read(*root, "UseWindowsTransparency", s.useWindowsTransparency);
     Read(*root, "SurfaceTransparency", s.surfaceTransparency);
-    Read(*root, "TrayAnchorX", s.trayAnchorX);
-    Read(*root, "TrayAnchorY", s.trayAnchorY);
+
+    if (auto* anchors = root->Find("TrayAnchors"); anchors && anchors->IsObject()) {
+        for (const auto& [layout, value] : std::get<json::Object>(anchors->data)) {
+            const json::Value* x = value.Find("X");
+            const json::Value* y = value.Find("Y");
+            if (!x || !y || !x->IsNumber() || !y->IsNumber()) continue;
+            s.trayAnchors[layout] = TrayAnchor{ToInt(std::get<double>(x->data)), ToInt(std::get<double>(y->data))};
+        }
+    }
 
     if (auto* prefs = root->Find("DevicePreferences"); prefs && prefs->IsObject()) {
         for (const auto& [id, value] : std::get<json::Object>(prefs->data)) {
@@ -166,8 +173,14 @@ bool SettingsStore::Save() const {
     root.emplace_back("Theme", Str(s.theme));
     root.emplace_back("UseWindowsTransparency", Bool(s.useWindowsTransparency));
     root.emplace_back("SurfaceTransparency", Num(s.surfaceTransparency));
-    root.emplace_back("TrayAnchorX", Num(s.trayAnchorX));
-    root.emplace_back("TrayAnchorY", Num(s.trayAnchorY));
+    json::Object anchors;
+    for (const auto& [layout, anchor] : s.trayAnchors) {
+        json::Object o;
+        o.emplace_back("X", Num(anchor.x));
+        o.emplace_back("Y", Num(anchor.y));
+        anchors.emplace_back(layout, json::Value{o});
+    }
+    root.emplace_back("TrayAnchors", json::Value{anchors});
     root.emplace_back("DevicePreferences", json::Value{prefs});
 
     std::error_code ec;
