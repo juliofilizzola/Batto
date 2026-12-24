@@ -1,4 +1,6 @@
 #include <chrono>
+#include <string>
+#include <vector>
 
 #include "batto/linux/flyout_service.h"
 #include "batto/linux/flyout_state.h"
@@ -85,11 +87,11 @@ void TestTrayPointerHover() {
     FlyoutService service(loop, *bus, [&visible](bool v, int, int) { visible = v; });
     service.SetAnchor(1000, 1060);
 
-    service.TrayPointer(1030, 1060);  // the next icon
+    service.TrayPointer(1030, 1060, 1920, 1080);  // the next icon
     CHECK(!visible);
-    service.TrayPointer(970, 1060);  // the previous icon
+    service.TrayPointer(970, 1060, 1920, 1080);  // the previous icon
     CHECK(!visible);
-    service.TrayPointer(1000, 1060);
+    service.TrayPointer(1000, 1060, 1920, 1080);
     CHECK(visible);
 
     // The pointer leaves the panel straight from the icon, then comes back to it: the card opens again.
@@ -97,7 +99,50 @@ void TestTrayPointerHover() {
     loop.ScheduleOnce(kFlyoutHideDelay + std::chrono::milliseconds(100), [&loop] { loop.Quit(0); });
     loop.Run();
     CHECK(!visible);
-    service.TrayPointer(1000, 1060);
+    service.TrayPointer(1000, 1060, 1920, 1080);
+    CHECK(visible);
+}
+
+// A click is remembered per screen layout: switching monitors restores the click made on that layout.
+void TestAnchorFollowsScreenLayout() {
+    EventLoop loop;
+    auto bus = Bus::OpenUser(loop);
+    if (!bus) return;
+    bool visible = false;
+    std::vector<std::string> asked;
+    FlyoutService service(loop, *bus, [&visible](bool v, int, int) { visible = v; });
+    service.SetOnLayout([&](const std::string& layout) {
+        asked.push_back(layout);
+        if (layout == "1242x698") service.SetAnchor(950, 670);  // saved earlier for the laptop screen
+    });
+
+    service.TrayPointer(950, 670, 1242, 698);
+    CHECK(asked.size() == 1 && asked[0] == "1242x698");
+    CHECK(service.Layout() == "1242x698");
+    CHECK(visible);
+
+    // A bigger monitor: the laptop's icon position does not apply there, and nothing is saved for it yet.
+    service.TrayPointer(950, 1060, 1920, 1080);
+    CHECK(asked.size() == 2 && asked[1] == "1920x1080");
+    loop.ScheduleOnce(kFlyoutHideDelay + std::chrono::milliseconds(100), [&loop] { loop.Quit(0); });
+    loop.Run();
+    CHECK(!visible);
+    service.TrayPointer(950, 1060, 1920, 1080);
+    CHECK(!visible);
+}
+
+// A click before the KWin script reports anything is kept for the first layout it reports.
+void TestClickBeforeFirstLayoutIsKept() {
+    EventLoop loop;
+    auto bus = Bus::OpenUser(loop);
+    if (!bus) return;
+    bool visible = false;
+    int asked = 0;
+    FlyoutService service(loop, *bus, [&visible](bool v, int, int) { visible = v; });
+    service.SetOnLayout([&asked](const std::string&) { ++asked; });
+    service.SetAnchor(950, 670);
+    service.TrayPointer(950, 670, 1242, 698);
+    CHECK(asked == 0);
     CHECK(visible);
 }
 
@@ -106,6 +151,8 @@ void TestTrayPointerHover() {
 void RunFlyoutStateTests() {
     TestIconZone();
     TestTrayPointerHover();
+    TestAnchorFollowsScreenLayout();
+    TestClickBeforeFirstLayoutIsKept();
     TestEnterTrayOpens();
     TestLeavingTrayClosesAfterDelay();
     TestEnteringCardCancelsHide();
