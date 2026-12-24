@@ -155,6 +155,7 @@ void TestRemovingDisconnectedDeviceIsSilent() {
     CHECK(sent.empty());
     monitor.OnRemoved("on");
     CHECK(sent.size() == 1 && sent[0].title == "Dispositivo Desconectado");
+    fs::remove(file);
 }
 
 // The flyout and the tray menu's hidden list both come from the tray visibility flag
