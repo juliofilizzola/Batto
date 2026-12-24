@@ -3,6 +3,7 @@
 #include <climits>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 
 #include "batto/battery.h"
 #include "batto/device_classifier.h"
@@ -36,6 +37,9 @@ void TestClassifier() {
     CHECK(ClassifyDeviceType("Logitech K380") == DeviceType::Keyboard);
     CHECK(ClassifyDeviceType("Xbox Wireless Controller") == DeviceType::Gamepad);
     CHECK(ClassifyDeviceType("Surface Pen") == DeviceType::Pen);
+    CHECK(ClassifyDeviceType("Apple Pencil") == DeviceType::Pen);
+    CHECK(ClassifyDeviceType("Pen") == DeviceType::Pen);
+    CHECK(ClassifyDeviceType("Shokz OpenRun Pro") != DeviceType::Pen);  // "pen" inside "OpenRun" is not a pen
     CHECK(ClassifyDeviceType("MOUSE G502") == DeviceType::Mouse);  // ASCII case-insensitive
     CHECK(ClassifyDeviceType("Dispositivo qualquer") == DeviceType::Generic);
 }
@@ -126,6 +130,34 @@ void TestBrokenSettingsFileLoadsDefaults() {
     SettingsStore store(path);
     CHECK(store.Settings().theme == AppSettings{}.theme);
     CHECK(store.Settings().maxTrayIcons == AppSettings{}.maxTrayIcons);
+
+    // The broken file survives the next save, so the user can fix it by hand.
+    CHECK(store.Save());
+    std::ifstream kept(path + ".bad", std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(kept)), std::istreambuf_iterator<char>());
+    CHECK(text == R"({"Theme": "dark", "MaxTrayIcons": )");
+    fs::remove(path + ".bad", ec);
+}
+
+// When the broken file cannot be moved aside, nothing is saved over it.
+void TestBrokenSettingsFileKeptWhenRenameFails() {
+    namespace fs = std::filesystem;
+    const fs::path folder = fs::temp_directory_path() / "batto-settings-broken-kept";
+    std::error_code ec;
+    fs::remove_all(folder, ec);
+    const std::string path = (folder / "settings.json").string();
+    fs::create_directories(path + ".bad/blocker", ec);  // a non-empty folder takes the backup name
+    {
+        std::ofstream out(path, std::ios::binary | std::ios::trunc);
+        out << "not json";
+    }
+    SettingsStore store(path);
+    CHECK(!store.Save());
+    std::ifstream kept(path, std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(kept)), std::istreambuf_iterator<char>());
+    CHECK(text == "not json");
+    kept.close();
+    fs::remove_all(folder, ec);
 }
 
 void TestTrayAnchorRoundTrip() {
@@ -156,5 +188,6 @@ void RunCoreTests() {
     TestJsonRejectsBrokenInput();
     TestJsonSurrogatePairs();
     TestBrokenSettingsFileLoadsDefaults();
+    TestBrokenSettingsFileKeptWhenRenameFails();
     TestTrayAnchorRoundTrip();
 }

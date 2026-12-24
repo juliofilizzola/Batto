@@ -20,6 +20,21 @@ bool HasAny(const std::string& text, std::initializer_list<std::string_view> nee
                        [&](std::string_view n) { return text.find(n) != std::string::npos; });
 }
 
+bool IsAsciiAlnum(char c) {
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+}
+
+// `word` as a whole word: "pen" matches "Surface Pen" but not "OpenRun".
+bool HasWord(const std::string& text, std::string_view word) {
+    for (size_t at = text.find(word); at != std::string::npos; at = text.find(word, at + 1)) {
+        const size_t end = at + word.size();
+        const bool startsWord = at == 0 || !IsAsciiAlnum(text[at - 1]);
+        const bool endsWord = end == text.size() || !IsAsciiAlnum(text[end]);
+        if (startsWord && endsWord) return true;
+    }
+    return false;
+}
+
 }  // namespace
 
 DeviceType ClassifyDeviceType(std::string_view name) {
@@ -57,7 +72,7 @@ DeviceType ClassifyDeviceType(std::string_view name) {
     }
 
     // 6. Stylus and pen
-    if (HasAny(lower, {"pen", "stylus", "caneta", "pencil", "surface pen"})) return DeviceType::Pen;
+    if (HasWord(lower, "pen") || HasAny(lower, {"stylus", "caneta", "pencil"})) return DeviceType::Pen;
 
     // 7. Phone and tablet
     if (HasAny(lower, {"iphone", "galaxy", "pixel", "phone", "celular", "ipad"})) return DeviceType::Phone;

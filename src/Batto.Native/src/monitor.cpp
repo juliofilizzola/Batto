@@ -42,7 +42,8 @@ void DeviceMonitor::OnRemoved(const std::string& id) {
 
     DeviceInfo removed = it->second;
     devices_.erase(it);
-    notifications_.NotifyConnectionChanged(removed, false);
+    // A device that was already off (unpaired while disconnected) did not just disconnect.
+    if (removed.isConnected) notifications_.NotifyConnectionChanged(removed, false);
     notifications_.Forget(id);
     Changed();
 }

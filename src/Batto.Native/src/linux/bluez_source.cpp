@@ -131,23 +131,12 @@ void BluezSource::Stop() {
 }
 
 void BluezSource::LoadManagedObjects() {
+    // A BlueZ restart reloads while the previous call's slot is still held: release it, or each restart leaks one.
+    sd_bus_slot_unref(managedObjectsCall_);
+    managedObjectsCall_ = nullptr;
     int r = sd_bus_call_method_async(bus_.Raw(), &managedObjectsCall_, kBluezService, kBluezRoot,
                                      kObjectManagerInterface, kManagedObjectsMember, OnManagedObjects, this, "");
     if (r < 0) throw std::runtime_error("GetManagedObjects call failed");
-}
-
-std::optional<BatteryReading> BluezSource::ReadBattery(const std::string& id) const {
-    auto address = AddressFromId(id);
-    if (!address) return std::nullopt;
-    auto level = registry_.BatteryLevelFor(*address);
-    if (!level) return std::nullopt;
-    return BatteryReading{*level, std::string(kBluezBatterySource)};
-}
-
-void BluezSource::Forget(const std::string& id) {
-    for (auto& [path, known] : known_) {
-        if (known.id == id) known.battery.reset();
-    }
 }
 
 void BluezSource::HandleSnapshot(const BluezSnapshot& snapshot) {
