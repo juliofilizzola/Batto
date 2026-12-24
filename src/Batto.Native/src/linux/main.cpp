@@ -144,14 +144,11 @@ int RunApp(const std::string& configHome) {
         if (refreshing) return;
         refreshing = true;
 
-        // BlueZ reads only its in-memory registry, so it runs here on the loop thread.
+        // Only the Logitech receivers are polled: BlueZ already pushes every battery change through
+        // PropertiesChanged, and reading its registry again here would only redraw the tray for nothing.
         std::vector<std::string> logitechIds;
         for (const std::string& id : monitor.Ids()) {
-            if (AddressFromId(id)) {
-                monitor.ApplyQueryResult(id, bluez ? bluez->ReadBattery(id) : std::nullopt);
-            } else if (LogitechScanner::IsLogitechId(id)) {
-                logitechIds.push_back(id);
-            }
+            if (LogitechScanner::IsLogitechId(id)) logitechIds.push_back(id);
         }
 
         // Logitech reads block on hidraw, so they run on a worker and come back through Post.
