@@ -19,7 +19,7 @@ const sd_bus_vtable kFlyoutVtable[] = {
     SD_BUS_METHOD("Escape", "", "", FlyoutService::OnEscape, SD_BUS_VTABLE_UNPRIVILEGED),
     SD_BUS_METHOD("HoverTray", "b", "", FlyoutService::OnHoverTray, SD_BUS_VTABLE_UNPRIVILEGED),
     SD_BUS_METHOD("HoverWindow", "b", "", FlyoutService::OnHoverWindow, SD_BUS_VTABLE_UNPRIVILEGED),
-    SD_BUS_METHOD("TrayPointer", "ii", "", FlyoutService::OnTrayPointer, SD_BUS_VTABLE_UNPRIVILEGED),
+    SD_BUS_METHOD("TrayPointer", "iiii", "", FlyoutService::OnTrayPointer, SD_BUS_VTABLE_UNPRIVILEGED),
     SD_BUS_VTABLE_END
 };
 
@@ -102,9 +102,20 @@ void FlyoutService::SetAnchor(int x, int y) {
     anchorY_ = y;
 }
 
-void FlyoutService::TrayPointer(int x, int y) {
+void FlyoutService::TrayPointer(int x, int y, int screensWidth, int screensHeight) {
     (void)y;  // the panel itself is checked by the KWin script; the zone is horizontal
     pointerX_ = x;
+    const std::string layout = std::to_string(screensWidth) + "x" + std::to_string(screensHeight);
+    if (layout != layout_) {
+        // A click made before the first report belongs to this layout: keep it. Otherwise the icon has moved.
+        const bool keepClick = layout_.empty() && hasAnchor_;
+        layout_ = layout;
+        if (!keepClick) {
+            hasAnchor_ = false;
+            if (trayHover_) SetTrayHover(false);
+            if (onLayout_) onLayout_(layout_);
+        }
+    }
     if (!hasAnchor_) return;  // not calibrated yet: a click on the icon sets the anchor
     const bool inside = WithinIconZone(x, anchorX_, kTrayIconHalfWidth);
     if (inside == trayHover_) return;
@@ -146,10 +157,12 @@ int FlyoutService::OnHoverTray(sd_bus_message* m, void* userdata, sd_bus_error* 
 int FlyoutService::OnTrayPointer(sd_bus_message* m, void* userdata, sd_bus_error* error) {
     int32_t x = 0;
     int32_t y = 0;
-    if (sd_bus_message_read(m, "ii", &x, &y) < 0) {
-        return sd_bus_error_set_const(error, kInvalidArgs, "expected two ints");
+    int32_t screensWidth = 0;
+    int32_t screensHeight = 0;
+    if (sd_bus_message_read(m, "iiii", &x, &y, &screensWidth, &screensHeight) < 0) {
+        return sd_bus_error_set_const(error, kInvalidArgs, "expected four ints");
     }
-    Self(userdata)->TrayPointer(x, y);
+    Self(userdata)->TrayPointer(x, y, screensWidth, screensHeight);
     return ReplyEmpty(m);
 }
 
