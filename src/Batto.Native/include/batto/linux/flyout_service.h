@@ -18,7 +18,7 @@ namespace batto::lx {
 // Runs on the loop thread.
 class FlyoutService {
 public:
-    // visible: whether the card should be shown now. x: icon centre; y: top edge of the panel (for placement).
+    // visible: whether the card should be shown now. x: icon centre; y: the click height, to pick the monitor.
     using VisibilityFn = std::function<void(bool visible, int x, int y)>;
 
     FlyoutService(EventLoop& loop, Bus& session, VisibilityFn onVisibility);
@@ -40,8 +40,8 @@ public:
 
     // The tray click position of the Batto icon (learned from Activate). Until it is known, the tray hover is off.
     void SetAnchor(int x, int y);
-    // Pointer position while it is over the panel, and the panel's top edge. Hovering the icon is decided here.
-    void TrayPointer(int x, int y, int panelTop);
+    // Pointer position while it is over the panel. Hovering the icon is decided here.
+    void TrayPointer(int x, int y);
 
     // sd-bus entry points, referenced by the vtable. Not for direct use.
     static int OnShow(sd_bus_message* m, void* userdata, sd_bus_error* error);
@@ -66,7 +66,6 @@ private:
     int anchorX_ = 0;
     int anchorY_ = 0;
     bool trayHover_ = false;  // last value sent to the state machine from the pointer
-    int panelTop_ = 0;       // from the KWin script; 0 until the pointer has been over the panel
     int pointerX_ = 0;       // last pointer x over the panel, used to centre the card while hovering
     sd_bus_slot* slot_ = nullptr;
     std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);  // guards callbacks that outlive this object
