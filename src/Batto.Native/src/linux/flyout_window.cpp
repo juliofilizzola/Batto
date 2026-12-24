@@ -28,6 +28,7 @@ constexpr int kWindowWidth = 200;
 constexpr const char* kFallbackIcon = "bluetooth";
 constexpr const char* kEmptyText = "Nenhum dispositivo conectado";
 constexpr int kEmptyMargin = 12;
+constexpr int kEmptyMaxChars = 20;  // wraps instead of widening the card past kWindowWidth
 constexpr double kEmptyOpacity = 0.7;
 
 struct RingColour {
@@ -212,6 +213,9 @@ void FlyoutWindow::SetRows(const std::vector<FlyoutRow>& rows) {
     // Without a line of text an empty card looks like a blank box, as if it had not finished drawing.
     if (rows.empty()) {
         GtkWidget* empty = gtk_label_new(kEmptyText);
+        gtk_label_set_wrap(GTK_LABEL(empty), TRUE);
+        gtk_label_set_max_width_chars(GTK_LABEL(empty), kEmptyMaxChars);
+        gtk_label_set_justify(GTK_LABEL(empty), GTK_JUSTIFY_CENTER);
         gtk_widget_set_margin_start(empty, kEmptyMargin);
         gtk_widget_set_margin_end(empty, kEmptyMargin);
         gtk_widget_set_margin_top(empty, kEmptyMargin);
