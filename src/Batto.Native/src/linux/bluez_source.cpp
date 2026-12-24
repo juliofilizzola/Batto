@@ -131,6 +131,9 @@ void BluezSource::Stop() {
 }
 
 void BluezSource::LoadManagedObjects() {
+    // A BlueZ restart reloads while the previous call's slot is still held: release it, or each restart leaks one.
+    sd_bus_slot_unref(managedObjectsCall_);
+    managedObjectsCall_ = nullptr;
     int r = sd_bus_call_method_async(bus_.Raw(), &managedObjectsCall_, kBluezService, kBluezRoot,
                                      kObjectManagerInterface, kManagedObjectsMember, OnManagedObjects, this, "");
     if (r < 0) throw std::runtime_error("GetManagedObjects call failed");
