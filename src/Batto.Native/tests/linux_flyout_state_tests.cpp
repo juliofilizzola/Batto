@@ -85,11 +85,11 @@ void TestTrayPointerHover() {
     FlyoutService service(loop, *bus, [&visible](bool v, int, int) { visible = v; });
     service.SetAnchor(1000, 1060);
 
-    service.TrayPointer(1030, 1060, 1024);  // the next icon
+    service.TrayPointer(1030, 1060);  // the next icon
     CHECK(!visible);
-    service.TrayPointer(970, 1060, 1024);  // the previous icon
+    service.TrayPointer(970, 1060);  // the previous icon
     CHECK(!visible);
-    service.TrayPointer(1000, 1060, 1024);
+    service.TrayPointer(1000, 1060);
     CHECK(visible);
 
     // The pointer leaves the panel straight from the icon, then comes back to it: the card opens again.
@@ -97,7 +97,7 @@ void TestTrayPointerHover() {
     loop.ScheduleOnce(kFlyoutHideDelay + std::chrono::milliseconds(100), [&loop] { loop.Quit(0); });
     loop.Run();
     CHECK(!visible);
-    service.TrayPointer(1000, 1060, 1024);
+    service.TrayPointer(1000, 1060);
     CHECK(visible);
 }
 

@@ -12,9 +12,9 @@
 namespace batto::lx {
 namespace {
 
-constexpr int kCardGap = 0;  // the card sits right on the panel
-// The KWin panel frame is larger than the visible bar (floating margin): the bar starts this far below the frame top.
-constexpr int kPanelFloatingInset = 40;
+// Distance above the panel's exclusive zone, where layer-shell puts the card. A floating Plasma panel draws its
+// bar this far above that zone; with a solid panel the card simply sits a little higher.
+constexpr int kCardGap = 8;
 constexpr int kRingSize = 24;
 constexpr int kIconPixelSize = 14;
 constexpr double kRingStroke = 4.0;
@@ -225,20 +225,20 @@ void FlyoutWindow::SetRows(const std::vector<FlyoutRow>& rows) {
     }
 }
 
-void FlyoutWindow::PlaceAbove(int anchorX, int panelTop) {
+void FlyoutWindow::PlaceAbove(int anchorX, int anchorY) {
     if (!layered_) return;
-    GdkMonitor* monitor = MonitorAt(anchorX, panelTop);
+    GdkMonitor* monitor = MonitorAt(anchorX, anchorY);
     if (monitor == nullptr) return;
     GdkRectangle geometry{};
     gdk_monitor_get_geometry(monitor, &geometry);
     gtk_layer_set_monitor(GTK_WINDOW(window_), monitor);
 
-    // Margins are relative to the monitor: left edge of the card, and distance from the bottom to the panel top.
+    // The left margin is relative to the monitor. The bottom one is relative to the panel: the compositor moves
+    // a surface with no exclusive zone out of the panel's, so the panel height never enters this sum.
     const int maxLeft = std::max(0, geometry.width - kWindowWidth);
     const int left = std::clamp(anchorX - geometry.x - kWindowWidth / 2, 0, maxLeft);
-    const int bottom = geometry.y + geometry.height - (panelTop + kPanelFloatingInset) + kCardGap;
     gtk_layer_set_margin(GTK_WINDOW(window_), GTK_LAYER_SHELL_EDGE_LEFT, left);
-    gtk_layer_set_margin(GTK_WINDOW(window_), GTK_LAYER_SHELL_EDGE_BOTTOM, bottom);
+    gtk_layer_set_margin(GTK_WINDOW(window_), GTK_LAYER_SHELL_EDGE_BOTTOM, kCardGap);
 }
 
 void FlyoutWindow::Show() {
