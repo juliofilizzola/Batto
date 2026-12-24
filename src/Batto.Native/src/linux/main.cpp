@@ -213,10 +213,10 @@ int RunApp(const std::string& configHome) {
         return true;
     };
 
-    flyout = std::make_unique<FlyoutService>(loop, *sessionBus, [&](bool visible, int iconX, int panelTop) {
+    flyout = std::make_unique<FlyoutService>(loop, *sessionBus, [&](bool visible, int iconX, int iconY) {
         if (visible) {
             if (!ensureCard()) return;
-            card->PlaceAbove(iconX, panelTop);
+            card->PlaceAbove(iconX, iconY);
             card->Show();
         } else if (card) {
             card->Hide();
