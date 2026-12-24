@@ -3,6 +3,7 @@
 #include <climits>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 
 #include "batto/battery.h"
 #include "batto/device_classifier.h"
@@ -116,6 +117,13 @@ void TestBrokenSettingsFileLoadsDefaults() {
     SettingsStore store(path);
     CHECK(store.Settings().theme == AppSettings{}.theme);
     CHECK(store.Settings().maxTrayIcons == AppSettings{}.maxTrayIcons);
+
+    // The broken file survives the next save, so the user can fix it by hand.
+    CHECK(store.Save());
+    std::ifstream kept(path + ".bad", std::ios::binary);
+    std::string text((std::istreambuf_iterator<char>(kept)), std::istreambuf_iterator<char>());
+    CHECK(text == R"({"Theme": "dark", "MaxTrayIcons": )");
+    fs::remove(path + ".bad", ec);
 }
 
 void TestTrayAnchorRoundTrip() {
