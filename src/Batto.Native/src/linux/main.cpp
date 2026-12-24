@@ -132,10 +132,7 @@ int RunApp(const std::string& configHome) {
                                     std::optional<BatteryReading> battery) {
             monitor.OnUpdated(id, connected, std::move(battery));
         });
-        bluez->OnRemoved([&monitor, &notifications](const std::string& id) {
-            monitor.OnRemoved(id);
-            notifications.Forget(id);
-        });
+        bluez->OnRemoved([&monitor](const std::string& id) { monitor.OnRemoved(id); });  // also clears its alerts
     }
 
     bool refreshing = false;
