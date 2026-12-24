@@ -101,7 +101,13 @@ void SettingsStore::Load() {
     buffer << in.rdbuf();
 
     auto root = json::Parse(buffer.str());
-    if (!root || !root->IsObject()) return;
+    if (!root || !root->IsObject()) {
+        // Kept aside: the next Save writes defaults, which would otherwise overwrite the user's preferences.
+        in.close();
+        std::error_code ec;
+        fs::rename(path_, path_ + ".bad", ec);
+        return;
+    }
 
     AppSettings& s = settings_;
     Read(*root, "RefreshIntervalSeconds", s.refreshIntervalSeconds);
