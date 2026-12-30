@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Script de instalação automática do Batto (Bluetooth Battery Tray)
 #>
@@ -10,7 +10,7 @@ param(
 $ErrorActionPreference = "Stop"
 
 $installDir = "$env:LOCALAPPDATA\Programs\Batto"
-$sourceExe = "$PSScriptRoot\..\publish\Batto.exe"
+$sourceExe = "$PSScriptRoot\..\src\Batto.Native\build\Batto.exe"
 
 if (-not (Test-Path $sourceExe)) {
     Write-Error "O arquivo Batto.exe não foi encontrado em $sourceExe. Compile o app antes (cmake --build src/Batto.Native/build)."
