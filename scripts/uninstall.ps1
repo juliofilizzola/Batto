@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Script de desinstalação limpa do Batto (Bluetooth Battery Tray)
 #>
