@@ -1,2 +1,2 @@
 @echo off
-start "" "%~dp0publish\Batto.exe"
+start "" "%~dp0src\Batto.Native\build\Batto.exe"
