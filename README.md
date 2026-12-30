@@ -2,7 +2,7 @@
 
 > Monitor nativo de bateria para dispositivos Bluetooth na bandeja do sistema: Windows 10/11 (C++ Win32) e Linux (C++, sem janela).
 
-[![Release](https://img.shields.io/github/v/release/juliofilizzola/Batto?color=22C55E)](https://github.com/juliofilizzola/Batto/releases/latest)
+[![Release](https://img.shields.io/github/v/release/juliofilizzola/Batto?color=22C55E)](https://github.com/juliofilizzola/Batto/releases)
 ![Windows](https://img.shields.io/badge/Windows-11%20%7C%2010-0078D4?logo=windows)
 ![Linux](https://img.shields.io/badge/Linux-BlueZ%20%2B%20SNI-FCC624?logo=linux&logoColor=black)
 [![Licença: MIT](https://img.shields.io/badge/Licen%C3%A7a-MIT-blue.svg)](LICENSE)
@@ -27,7 +27,7 @@ O **Batto** exibe o nível de bateria dos seus fones, mouses, teclados e control
 
 ### ⬇️ Download
 
-Os instaladores e pacotes ficam na página de [**Releases**](https://github.com/juliofilizzola/Batto/releases/latest):
+Os instaladores e pacotes ficam na página de [**Releases**](https://github.com/juliofilizzola/Batto/releases). Windows e Linux têm releases separadas: as do Linux terminam em `-linux`. Baixe a mais recente do seu sistema:
 
 | Sistema | Arquivo | Como instalar |
 |---|---|---|
@@ -94,6 +94,7 @@ O executável `src\Batto.Native\build\Batto.exe` não precisa de runtime instala
 ## 📦 Instalação e Desinstalação
 
 ### Instalação Rápida via PowerShell
+Compile o app antes (veja [Compilação do App Windows](#compilação-do-app-windows-c)). O script instala o executável gerado em `src\Batto.Native\build`.
 ```powershell
 .\scripts\install.ps1 -StartAfterInstall -EnableAutoStart
 ```
